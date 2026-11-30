@@ -2563,3 +2563,17 @@ command feeds cost per query, and now names `load`. A new test checks that
 every cost-table command the demo prints comes after a `load` command that
 writes the file it reads. The second part of #300, making the missing-file
 hint print the tier's exact vector count, is still open. PR #302.
+
+## 2026-11-30 — The missing-file hint now names the tier's vector count (#300, part 2)
+
+When the cost table can't find a load result, it prints the `vector-bench
+load` command that produces one. That command said `--n <N>`, even when the
+operator had passed `--load-results 100m=PATH` and the tier was known. Only a
+run at the tier's own vector count gets a plain `(real)` row, so the hint
+left that to chance. It now prints the tier's count when the missing folder
+came from a `TIER=PATH` override. The default results folder is shared by
+all three tiers, so that hint keeps `<N>` and says what the count is for
+each tier. Followed by hand with the stub at 1,000,000 vectors and 384
+dimensions, the 1m hint produced a row marked `(real)`. Nine new tests; the
+older test that follows the hint now uses the default-path hint, where
+`<N>` is still a placeholder. This closes #300. PR #303.

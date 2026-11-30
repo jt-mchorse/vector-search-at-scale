@@ -98,7 +98,7 @@ def test_a_non_utf8_results_dir_is_shown_escaped(
         text.encode("utf-8")  # what atomic_write_text does; must not raise
         written["md"] = text
 
-    monkeypatch.setattr(ct, "load_throughput_qps", lambda d: 1000.0)
+    monkeypatch.setattr(ct, "load_throughput_qps", lambda d, tier=None: 1000.0)
     monkeypatch.setattr(ct, "load_throughput_backend", lambda d: None)
     monkeypatch.setattr(ct, "load_n_vectors", lambda d: None)
     monkeypatch.setattr(ct, "load_dim", lambda d: None)
