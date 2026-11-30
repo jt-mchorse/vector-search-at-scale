@@ -3120,3 +3120,22 @@ context_for_next_session:
 followups:
   - "#300 part 2: missing-c001 hint prints the tier's exact --n when --load-results TIER=PATH names it"
 ---
+
+---
+session: 2026-11-30T08:18Z
+issue: 300
+branch: session/2026-11-30-0818-issue-300
+focus: COST_TABLE_MISSING_C001_HINT_SAID_N_PLACEHOLDER_EVEN_WHEN_LOAD_RESULTS_NAMED_THE_TIER_NOW_PRINTS_THAT_TIERS_COUNT_DEFAULT_PATH_KEEPS_PLACEHOLDER_AND_LISTS_THE_THREE_COUNTS
+phase: shipped
+delta:
+  files_changed: 4
+  tests_added: 9
+  suite: "3.11 [dev,plot,qdrant] 1748 -> 1757 collected; 1756 passed / 1 skipped; ruff check + format clean"
+decisions_made: []
+measured: "origin/main dddb53e: cost_table --load-results 100m=/tmp/nope/r1 -> hint --n <N> --dim 384, rc 2. After: same command -> --n 100000000; --run-id nope -> --n <N> plus the three counts. 1m hint followed by hand with the stub at 1000000 x 384, cell backend set to pgvector -> 1m pgvector row ends (real), rc 0. Revert of scripts/cost_table.py: 7 of 9 new tests red, 2 controls green. PR #303."
+context_for_next_session:
+  - "LOAD_THROUGHPUT_QPS_TAKES_OPTIONAL_TIER_main_passes_it_ONLY_for_load_results_override_dirs_the_default_run_id_dir_is_shared_by_all_tiers_and_stays_tierless"
+  - "FOLLOW_THE_HINT_TEST_SHRINKS_TIER_N_VECTORS_1m_TO_300_VIA_monkeypatch_setitem_hint_and_291_check_read_the_same_dict_a_real_1m_stub_load_is_too_slow_for_the_suite"
+  - "TEST_COST_TABLE_HINTS_ARE_FOLLOWABLE_NOW_FOLLOWS_THE_DEFAULT_PATH_HINT_where_N_is_still_a_placeholder"
+followups: []
+---
