@@ -27,14 +27,16 @@ from vector_bench.cli import main as bench_main  # noqa: E402
 def test_the_missing_c001_hint_names_a_command_that_produces_it(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    empty = tmp_path / "empty"
-    empty.mkdir()
-    assert main(["--load-results", f"1m={empty}", "--out", str(tmp_path / "o.md")]) == 2
+    # The default `--run-id` directory: its hint keeps `--n <N>`, because all three
+    # tiers share it. A `--load-results 1m=PATH` hint names 1,000,000 vectors since
+    # #300, which is covered in test_cost_table_hint_names_tier_count.py.
+    assert main(["--run-id", "no-such-run-176", "--out", str(tmp_path / "o.md")]) == 2
     hint = capsys.readouterr().err
     assert "python -m vector_bench.load" not in hint
     m = re.search(r"`vector-bench (load [^`]*)`", hint)
     assert m, hint
     assert "concurrency 1" in hint
+    assert "--n <N> " in m.group(1), hint
     # Follow it, filling the placeholders with the stub backend.
     argv = (
         m.group(1)

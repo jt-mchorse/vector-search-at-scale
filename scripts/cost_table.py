@@ -162,22 +162,38 @@ def parse_terraform_tiers(tf_main_text: str) -> dict[str, TierSizing]:
     return tiers
 
 
-def load_throughput_qps(results_dir: Path) -> float:
+def load_throughput_qps(results_dir: Path, tier: str | None = None) -> float:
     """Read `throughput_qps` from `c001.json` under `results_dir`.
 
     `c001.json` is the concurrency-1 cell; the load harness writes it
     deterministically. Other cell files exist (`c010.json`, `c100.json`)
     for multi-client tests; the cost table uses c01 as the conservative
     amortization basis.
+
+    `tier` is the scale tier the directory was supplied for (a
+    `--load-results TIER=PATH` override), or ``None`` for the default
+    `--run-id` directory, which all three tiers share. It only shapes the
+    missing-file hint.
     """
     c01_path = results_dir / "c001.json"  # concurrency=1 cell from the load harness
     if not c01_path.exists():
+        # Only a run at the tier's own count is a plain `(real)` row (#291), so
+        # the hint names that count when it knows the tier, and lists all three
+        # when it does not (#300).
+        if tier is None:
+            n_arg = "<N>"
+            counts = ", ".join(f"{t} = {TIER_N_VECTORS[t]}" for t in SCALE_TIERS)
+            n_note = f" `<N>` is the tier's vector count ({counts})."
+        else:
+            n_arg = str(TIER_N_VECTORS[tier])
+            n_note = ""
         raise FileNotFoundError(
             f"expected {c01_path} to exist for the cost table: the concurrency-1 "
             f"cell of a load run. Produce it with the load harness, keeping "
             f"concurrency 1 in the run (the default `--concurrency 1,10,100` does): "
-            f"`vector-bench load --backend <backend> --n <N> --dim {TIER_DIM} "
+            f"`vector-bench load --backend <backend> --n {n_arg} --dim {TIER_DIM} "
             f"--run-id <run_id> --results-dir <dir>` writes `<dir>/<run_id>/c001.json`."
+            f"{n_note}"
             # It named `python -m vector_bench.load`, which has no __main__ and
             # exits 0 having written nothing; and a run without concurrency 1
             # writes no c001.json at all (#176). `--dim` comes from TIER_DIM:
@@ -951,10 +967,10 @@ def main(argv: list[str] | None = None) -> int:
         qps_dim: dict[tuple[str, str], int | None] = {}
         results_dir = Path(args.results_dir)
 
-        def _read(directory: Path) -> _Measurement:
+        def _read(directory: Path, tier: str | None = None) -> _Measurement:
             return _Measurement(
                 directory=directory,
-                qps=load_throughput_qps(directory),
+                qps=load_throughput_qps(directory, tier),
                 backend=load_throughput_backend(directory),
                 n_vectors=load_n_vectors(directory),
                 dim=load_dim(directory),
@@ -981,7 +997,7 @@ def main(argv: list[str] | None = None) -> int:
             supplied: list[_Measurement] = []
             for override_dir in load_overrides.get(tier, []):
                 current_input = f"{override_dir}/c001.json"
-                supplied.append(_read(override_dir))
+                supplied.append(_read(override_dir, tier))
             for engine, measurement in resolve_engine_throughput(
                 supplied, default_measurement
             ).items():
