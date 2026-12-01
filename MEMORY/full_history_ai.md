@@ -3139,3 +3139,23 @@ context_for_next_session:
   - "TEST_COST_TABLE_HINTS_ARE_FOLLOWABLE_NOW_FOLLOWS_THE_DEFAULT_PATH_HINT_where_N_is_still_a_placeholder"
 followups: []
 ---
+
+---
+session: 2026-12-01T08:26Z
+issue: 304
+branch: session/2026-11-30-0825-issue-304
+focus: ATOMIC_WRITE_TEXT_REFUSED_DEV_NULL_AND_RENAMED_OVER_A_FIFO_NOW_A_DEVICE_FIFO_OR_SOCKET_TARGET_IS_WRITTEN_STRAIGHT_THROUGH_AND_CHECK_WRITABLE_ANSWERS_FROM_THE_NODES_OWN_WRITE_BIT
+phase: shipped
+delta:
+  files_changed: 2
+  tests_added: 20
+  suite: "3.11 [dev,plot,qdrant] 1756 -> 1776 passed / 1 skipped; ruff check + format clean"
+decisions_made: []
+measured: "origin/main 12e533d (macOS non-root, 3.11.14): atomic_write_text and check_writable on /dev/null -> PermissionError(1); mkfifo ff then atomic_write_text -> ff a 5-byte regular file; cost_table --dry --out /dev/null rc 2 naming /dev/.null.<hex>.tmp. After: both return, /dev/null still a char device; reader on ff got b'data\\n', ff still a FIFO, no other entry; cost_table rc 0. Revert of io_utils.py 9 of 20 red, 11 green (8 controls, 3 FIFO arms the old code also met); mutant where check_writable opens the node 1 of 20 red by timeout. PR #305."
+context_for_next_session:
+  - "_is_passthrough_target_RUNS_ON_THE_RESOLVED_TARGET_BEFORE_refuse_unwritable_target_AND_BEFORE_THE_PARENT_MKDIR_in_both_atomic_write_text_and_check_writable_exists_and_not_regular_and_not_directory"
+  - "CHECK_WRITABLE_MUST_NOT_OPEN_THE_NODE_a_FIFO_with_no_reader_blocks_on_open_it_uses_os_access_W_OK_and_creates_nothing_in_the_parent"
+  - "ATOMIC_WRITE_TEXT_IS_THE_ONLY_TEMP_PLUS_OS_REPLACE_WRITER_plot_latency_and_plot_hnsw_frontier_call_fig_savefig_directly_and_were_left_alone"
+  - "FIFO_TESTS_USE_A_NONBLOCKING_READER_THREAD_AND_A_DAEMON_WRITER_THREAD_BOTH_JOINED_WITH_A_TIMEOUT_the_same_issue_is_filed_in_each_sibling_repo_with_the_same_contract"
+followups: []
+---

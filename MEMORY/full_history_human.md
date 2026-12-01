@@ -2577,3 +2577,24 @@ each tier. Followed by hand with the stub at 1,000,000 vectors and 384
 dimensions, the 1m hint produced a row marked `(real)`. Nine new tests; the
 older test that follows the hint now uses the default-path hint, where
 `<N>` is still a placeholder. This closes #300. PR #303.
+
+## 2026-12-01 — Writing to `/dev/null` or a named pipe now works (#304)
+
+Every result and output file goes through a helper that writes a temporary
+file next to the target and renames it into place. That is right for an
+ordinary file and wrong for anything else that already exists at the path.
+`cost_table.py --out /dev/null`, the usual way to say "run it and throw the
+file away", failed with an error about a temporary file in `/dev` that
+nobody had asked for. A named pipe given as the output was replaced by an
+ordinary file, so a program reading the pipe would have waited forever. A
+plain file write handles both: it opens the device or pipe and writes into
+it. The helper now does the same for any existing target that is not a
+regular file or a directory, and skips the temporary file and the rename.
+The check that `run`, `load` and the HNSW grid do before starting any work
+gives the same answer for these targets. It looks at the target's own write
+permission and does not open it, because opening a pipe with nobody reading
+would block. Ordinary files, read-only files, directories and missing files
+behave as before. Twenty new tests; the pipe tests use a reader thread with
+a timeout so they can't hang the suite. The same issue is filed in the
+sibling repos that carry this helper, with the same intended behaviour.
+PR #305.
