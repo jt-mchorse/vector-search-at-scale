@@ -416,7 +416,14 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    if not args.grid_json.is_file():
+    # `is_file()` itself raises on Python 3.11 when a parent directory cannot be
+    # searched (EACCES); 3.12 and later answer False. Either way exit 2 (#306).
+    try:
+        found = args.grid_json.is_file()
+    except OSError as exc:
+        sys.stderr.write(f"could not read {args.grid_json}: {exc}\n")
+        return 2
+    if not found:
         sys.stderr.write(f"{args.grid_json} not found\n")
         return 2
     # A present-but-unreadable grid file (non-UTF-8 bytes, or valid UTF-8 that
@@ -427,6 +434,12 @@ def main(argv: list[str] | None = None) -> int:
     # the #83/#84 exit-code contract (sibling of llm-eval-harness#174).
     try:
         grid = loads_json(args.grid_json.read_text(encoding="utf-8"))
+    except OSError as exc:
+        # A mode-000 file passes the `is_file()` pre-check above and then fails
+        # in `read_text` with PermissionError, which neither arm below catches
+        # (#306).
+        sys.stderr.write(f"could not read {args.grid_json}: {exc}\n")
+        return 2
     except UnicodeDecodeError as exc:
         sys.stderr.write(f"{args.grid_json} is not valid UTF-8: {exc}\n")
         return 2

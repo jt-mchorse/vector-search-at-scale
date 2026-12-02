@@ -208,7 +208,13 @@ def main(argv: list[str] | None = None) -> int:
     # sibling `plot_hnsw_frontier.py` guards its `grid_json` — not escape as a
     # raw FileNotFoundError traceback at exit 1 (#83/#84 exit-code contract).
     paths = [Path(p) for p in args.matrices]
-    missing = [p for p in paths if not p.is_file()]
+    # `is_file()` itself raises on Python 3.11 when a parent directory cannot be
+    # searched (EACCES); 3.12 and later answer False. Either way exit 2 (#306).
+    try:
+        missing = [p for p in paths if not p.is_file()]
+    except OSError as exc:
+        sys.stderr.write(f"could not read {exc.filename}: {exc}\n")
+        return 2
     if missing:
         for p in missing:
             sys.stderr.write(f"{p} not found\n")
@@ -225,6 +231,12 @@ def main(argv: list[str] | None = None) -> int:
     for p in paths:
         try:
             matrices.append(_load_matrix(p))
+        except OSError as exc:
+            # A mode-000 file passes the `is_file()` pre-check above and then
+            # fails in `read_text` with PermissionError, which none of the arms
+            # below catch (#306).
+            sys.stderr.write(f"could not read {p}: {exc}\n")
+            return 2
         except UnicodeDecodeError as exc:
             sys.stderr.write(f"{p} is not valid UTF-8: {exc}\n")
             return 2
