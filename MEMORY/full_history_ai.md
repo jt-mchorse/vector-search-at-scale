@@ -3159,3 +3159,23 @@ context_for_next_session:
   - "FIFO_TESTS_USE_A_NONBLOCKING_READER_THREAD_AND_A_DAEMON_WRITER_THREAD_BOTH_JOINED_WITH_A_TIMEOUT_the_same_issue_is_filed_in_each_sibling_repo_with_the_same_contract"
 followups: []
 ---
+
+---
+session: 2026-12-03T08:23Z
+issue: 306
+branch: session/2026-12-02-0823-issue-306
+focus: COST_TABLE_PLOT_LATENCY_PLOT_HNSW_FRONTIER_LEFT_A_TRACEBACK_AT_EXIT_1_FOR_AN_INPUT_THAT_EXISTS_BUT_CANNOT_BE_READ_EACH_READER_NOW_HAS_AN_except_OSError_ARM_THAT_NAMES_THE_PATH_AND_EXITS_2
+phase: shipped
+delta:
+  files_changed: 4
+  tests_added: 21
+  suite: "3.11 [dev,plot,qdrant] 1776 -> 1797 passed / 1 skipped; ruff check + format clean"
+decisions_made: []
+measured: "origin/main c4a24b6 (macOS non-root, 3.11.14): cost_table with c001.json mode 000, c001.json a directory, c001.json inside a mode-000 directory, matrix.json mode 000, --tf-main a directory; plot_latency and plot_hnsw_frontier with a mode-000 file and a file inside a mode-000 directory -> 9 of 9 traceback at rc 1. After: 9 of 9 rc 2 with 'could not read <path>'; missing c001.json keeps the #303 hint. Revert of the three scripts: 17 of 21 new tests red, 4 controls green. Path.exists and is_file under a mode-000 directory: PermissionError on 3.11.14 and 3.12.12, False on 3.14.7. New test file green on 3.11.14 and 3.14.7. PR #308."
+context_for_next_session:
+  - "COST_TABLE_except_OSError_SITS_BELOW_except_FileNotFoundError_which_is_an_OSError_too_and_carries_the_303_hint_the_message_uses_exc_filename_so_matrix_json_is_named_when_it_is_the_file_that_failed"
+  - "PLOT_SCRIPTS_GUARD_BOTH_THE_is_file_PRECHECK_AND_THE_read_text_a_mode_000_file_passes_is_file"
+  - "ON_3_14_exists_AND_is_file_ANSWER_False_UNDER_AN_UNSEARCHABLE_DIRECTORY_so_the_operator_gets_the_missing_file_message_there_the_in000dir_tests_accept_either"
+  - "THE_ONLY_FILE_INPUTS_ARE_tf_main_c001_json_matrix_json_the_plot_latency_matrices_and_the_frontier_grid_hnsw_grid_py_and_the_vector_bench_CLI_read_none"
+followups: []
+---

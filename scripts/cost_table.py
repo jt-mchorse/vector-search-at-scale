@@ -1009,6 +1009,19 @@ def main(argv: list[str] | None = None) -> int:
     except FileNotFoundError as exc:
         print(str(exc), file=sys.stderr)
         return 2
+    except OSError as exc:
+        # An input that is there but cannot be read: a mode-000 file, a
+        # directory where the file should be, a file inside a directory the
+        # operator cannot search, a symlink loop. `read_text` raises
+        # PermissionError / IsADirectoryError / a bare OSError, none of them a
+        # FileNotFoundError, so each was a traceback at exit 1 while the write
+        # side already caught OSError (#306). This arm must stay below the
+        # FileNotFoundError one: that is an OSError too, and its message is the
+        # missing-`c001.json` hint (#303). `exc.filename` is the file the read
+        # failed on, which can be the `matrix.json` beside the `c001.json`
+        # that `current_input` names.
+        print(f"could not read {exc.filename or current_input}: {exc}", file=sys.stderr)
+        return 2
     except UnicodeDecodeError as exc:
         # A present-but-non-UTF-8 `--tf-main` (or a `c001.json` load-results file)
         # is unreadable input, the same missing-input class the FileNotFoundError
