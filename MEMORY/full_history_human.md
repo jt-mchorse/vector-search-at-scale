@@ -2598,3 +2598,31 @@ behave as before. Twenty new tests; the pipe tests use a reader thread with
 a timeout so they can't hang the suite. The same issue is filed in the
 sibling repos that carry this helper, with the same intended behaviour.
 PR #305.
+
+## 2026-12-03 — An input file that cannot be read is now a one-line error (#306)
+
+`cost_table.py`, `plot_latency.py` and `plot_hnsw_frontier.py` each say in a
+comment that a bad input file is the operator's mistake and exits 2. That
+held for a missing file and for a file with bad contents. It did not hold
+for a file that is there and cannot be read: a file with no read permission,
+a directory where the file should be, a file inside a folder the operator
+cannot enter, or a symlink that points at itself. The nine combinations of
+script and unreadable input run by hand all ended in a Python traceback at
+exit 1. Each script now catches that class of error
+where it reads its input, prints `could not read <path>` with the system's
+reason, and exits 2. In `cost_table.py` the message names the file that
+actually failed, which can be the `matrix.json` next to a readable
+`c001.json`. The hint printed for a missing `c001.json` is unchanged.
+
+One version difference turned up. For a file inside a folder that cannot be
+entered, Python 3.11 and 3.12 raise an error when asked whether the file
+exists, and Python 3.14 answers "no". On 3.14 the operator therefore gets
+the existing missing-file message for that case. Both are a clean exit 2,
+and the tests accept either for that case only.
+
+Twenty-one new tests; with the three scripts put back to their old state,
+seventeen fail and four pass, and those four are controls for behaviour that
+was already correct. The permission tests skip when run as root, because
+root can read a file whatever its permissions. The suite went from 1776 to
+1797 passing on Python 3.11. This was started on 2026-12-02 and finished on
+2026-12-03. PR #308.
