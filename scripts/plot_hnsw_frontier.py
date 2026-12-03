@@ -416,8 +416,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    # `is_file()` itself raises on Python 3.11 when a parent directory cannot be
-    # searched (EACCES); 3.12 and later answer False. Either way exit 2 (#306).
+    # `is_file()` itself raises on Python 3.11 and 3.12 when a parent directory
+    # cannot be searched (EACCES); 3.14 answers False. Either way exit 2 (#306).
     try:
         found = args.grid_json.is_file()
     except OSError as exc:

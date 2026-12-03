@@ -83,6 +83,20 @@ def _assert_clean_refusal(rc: int, err: str, path: Path) -> None:
     assert len(err.strip().splitlines()) == 1
 
 
+def _assert_c001_refusal(variant: str, rc: int, err: str, c001: Path) -> None:
+    """`c001.json` is looked for with `Path.exists()` before it is read.
+
+    Under a directory that cannot be searched, `exists()` raises on Python 3.11
+    and 3.12 and answers False on 3.14, so there the operator gets the
+    missing-file hint instead. Both are a one-message exit 2 naming the path.
+    """
+    if variant == "in000dir" and err.startswith(f"expected {c001} to exist"):
+        assert rc == 2
+        assert "Traceback" not in err
+        return
+    _assert_clean_refusal(rc, err, c001)
+
+
 # --- cost_table.py -----------------------------------------------------------
 
 
@@ -108,7 +122,7 @@ def test_cost_table_default_run_c001_unreadable(
         rc = cost_table_main(
             ["--dry", "--results-dir", str(tmp_path / "rd"), "--run-id", "r1", "--out", str(out)]
         )
-    _assert_clean_refusal(rc, capsys.readouterr().err, c001)
+    _assert_c001_refusal(variant, rc, capsys.readouterr().err, c001)
     assert not out.exists()
 
 
@@ -120,7 +134,7 @@ def test_cost_table_load_results_c001_unreadable(
     out = tmp_path / "o.md"
     with _unreadable(variant, c001, _STUB_RUN / "c001.json"):
         rc = cost_table_main(["--dry", "--load-results", f"10m={c001.parent}", "--out", str(out)])
-    _assert_clean_refusal(rc, capsys.readouterr().err, c001)
+    _assert_c001_refusal(variant, rc, capsys.readouterr().err, c001)
     assert not out.exists()
 
 
@@ -184,7 +198,7 @@ def test_plot_latency_matrix_unreadable(
     captured = capsys.readouterr()
     assert rc == 2
     assert "Traceback" not in captured.err
-    # Python 3.12+ `is_file()` answers False under an unsearchable directory.
+    # Python 3.14 `is_file()` answers False under an unsearchable directory.
     assert captured.err.startswith(f"could not read {matrix}: ") or (
         variant == "in000dir" and captured.err == f"{matrix} not found\n"
     )
