@@ -3179,3 +3179,23 @@ context_for_next_session:
   - "THE_ONLY_FILE_INPUTS_ARE_tf_main_c001_json_matrix_json_the_plot_latency_matrices_and_the_frontier_grid_hnsw_grid_py_and_the_vector_bench_CLI_read_none"
 followups: []
 ---
+
+---
+session: 2026-12-04T08:23Z
+issue: 307
+branch: session/2026-12-03-0818-issue-307
+focus: CHECK_WRITABLE_PASSED_A_UNIX_SOCKET_THE_WRITER_COULD_NOT_OPEN_BOTH_NOW_REFUSE_IT_WITH_EOPNOTSUPP_AND_A_DESCRIPTOR_ALIAS_SUCH_AS_DEV_STDOUT_IS_WRITTEN_TO_ITS_DESCRIPTOR_INSTEAD_OF_TEMP_PLUS_RENAME
+phase: shipped
+delta:
+  files_changed: 2
+  tests_added: 68
+  suite: "3.11 and 3.12 [dev,plot,qdrant] 1797 -> 1863 passed / 3 skipped (2 of the 3 need /proc/self/fd and skip on macOS); ruff check + format clean"
+decisions_made: []
+measured: "origin/main f5aa9be (macOS non-root, 3.12.12): check_writable on a bound unix socket and on a symlink to it returns, atomic_write_text raises OSError(102); check_writable and atomic_write_text on /dev/fd/N with N open for writing on a regular file both FileNotFoundError(2); cost_table --dry --out /dev/stdout > t.md rc 2 naming /dev/fd/.1.<hex>.tmp with t.md 0 bytes, piped 5219 bytes. After: socket and link both OSError(102) from both functions; /dev/fd/N both return; redirected rc 0 with 5219 bytes. Revert of the four call sites with the helpers kept (3.11.14): 20 of 68 red, 46 green, 2 skipped; whole-file revert fails at import. Linux ENXIO for opening a socket NOT measured. Started 2026-12-03 by an interrupted session, finished 2026-12-04. PR #309."
+context_for_next_session:
+  - "_descriptor_alias_IS_ASKED_ON_THE_PATH_AS_GIVEN_BEFORE_resolve_symlinked_target_in_both_check_writable_and_atomic_write_text_it_follows_one_symlink_hop_at_a_time_up_to_40"
+  - "OWN_DESCRIPTOR_IS_os_dup_ED_NOT_REOPENED_so_nothing_is_truncated_and_the_write_lands_at_the_descriptors_position_this_differs_on_purpose_from_Path_write_text_on_Linux_and_from_rag_production_kit_445_which_opens_the_alias_as_given"
+  - "_refuse_socket_target_RUNS_ON_THE_RESOLVED_TARGET_BEFORE_is_passthrough_target_which_still_answers_True_for_a_socket"
+  - "CHECK_WRITABLE_ON_AN_ALIAS_USES_fcntl_F_GETFL_closed_or_read_only_is_EBADF_nothing_is_opened_or_written"
+followups: []
+---

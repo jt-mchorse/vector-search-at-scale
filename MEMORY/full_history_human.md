@@ -2626,3 +2626,37 @@ was already correct. The permission tests skip when run as root, because
 root can read a file whatever its permissions. The suite went from 1776 to
 1797 passing on Python 3.11. This was started on 2026-12-02 and finished on
 2026-12-03. PR #308.
+
+## 2026-12-04 — Issue #307: a socket destination passed the pre-flight and failed the write
+
+`check_writable` is the check that `run`, `load` and `hnsw_grid` make on a
+result path before the workload starts, so that a bad path is refused before
+any time is spent. For a path that is a bound unix socket it said yes, and
+`atomic_write_text` then failed, because a socket cannot be opened like a
+file. The workload ran in full and the result was lost at the write. Both
+functions now refuse a socket, or a symlink to one, with the same error and a
+message that says the destination is a unix socket. Nothing is opened or
+created. The two docstrings that said a socket is "written straight through"
+were corrected.
+
+The plan posted on the issue also took in a second case found while listing
+every kind of destination: a path that stands for an open descriptor, such as
+`/dev/stdout` or `/dev/fd/3`. On macOS, `cost_table.py --out /dev/stdout >
+table.md` exited 2 with an error naming a temp file inside `/dev/fd`, and
+left `table.md` empty, while the same command piped into another program
+worked. Such a path is now recognised before it is resolved, and the text is
+written to that descriptor. Nothing is truncated, so with `>> log` the
+earlier lines of the log stay. This is the same approach as
+chunking-strategies-lab#335. It is on purpose not what rag-production-kit#445
+does, which opens the alias as given.
+
+Sixty-eight new tests; sixty-six run on macOS and two need `/proc/self/fd`,
+which only Linux has. With the four call sites taken back out and the new
+helper functions left in place, twenty fail, forty-six pass and two skip; the
+forty-six are the tests of the alias predicate itself, the kinds of
+destination the old code already handled, and one control. The suite went
+from 1797 to 1863 passing on Python 3.11 and 3.12. No Linux machine was
+available: the Linux behaviour is covered by the PR's CI run only, and the
+docstring's statement that Linux answers `ENXIO` for opening a socket was not
+measured. The work was started on 2026-12-03 by a session that was
+interrupted and finished on 2026-12-04. PR #309.
