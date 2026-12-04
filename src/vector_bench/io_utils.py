@@ -25,6 +25,7 @@ import contextlib
 import errno
 import json
 import os
+import re
 import secrets
 import stat
 from pathlib import Path
@@ -211,7 +212,7 @@ def _refuse_unwritable_target(target: Path) -> None:
 def _is_passthrough_target(target: Path) -> bool:
     """True if *target* exists and is neither a regular file nor a directory (#304).
 
-    A character device (`/dev/null`), a FIFO, a socket. Temp-file-plus-rename
+    A character device (`/dev/null`), a block device, a FIFO. Temp-file-plus-rename
     is wrong for all of them: `cost_table.py --out /dev/null` failed with
     `EPERM` on a temp file in `/dev` the operator never named, and a FIFO was
     renamed over, so it became a regular file and the process reading the pipe
@@ -226,12 +227,166 @@ def _is_passthrough_target(target: Path) -> bool:
     later, as before, so both are `False` here. Regular files and directories
     keep every existing refusal. Same rule in each sibling repo
     (rag-production-kit's helper is where it was found).
+
+    A unix socket also answers True here, but it is never written through:
+    both callers run `_refuse_socket_target` first (#307).
     """
     try:
         st_mode = os.stat(target).st_mode
     except OSError:
         return False
     return not stat.S_ISREG(st_mode) and not stat.S_ISDIR(st_mode)
+
+
+def _refuse_socket_target(target: Path) -> None:
+    """Raise `OSError` if *target* is a bound unix socket (#307).
+
+    `open()` cannot open a socket node: the kernel answers `EOPNOTSUPP` on
+    macOS and `ENXIO` on Linux, and `Path.write_text` fails the same way. #304
+    listed a socket among the targets "written straight through", and
+    `check_writable` answered for it from the node's write bit like a device,
+    so the pre-flight passed a result path the writer then failed on after the
+    whole workload had run. Both now call this first and raise one error,
+    `EOPNOTSUPP` on every platform with a message that says what the path is,
+    without opening or creating anything.
+
+    Called on the RESOLVED target, so a symlink to a socket is refused too. A
+    missing target and a link loop are not this function's business and fall
+    through. A descriptor alias (`/dev/stdout` when stdout IS a socket) never
+    reaches here: `_descriptor_alias` is asked first, and writing to an open
+    socket descriptor works.
+    """
+    try:
+        st_mode = os.stat(target).st_mode
+    except OSError:
+        return
+    if stat.S_ISSOCK(st_mode):
+        raise OSError(
+            errno.EOPNOTSUPP,
+            "Destination is a unix socket, which cannot be opened for writing",
+            str(target),
+        )
+
+
+# A path that names an OPEN DESCRIPTOR rather than a file: `/dev/stdout`,
+# `/dev/fd/3`, `/proc/self/fd/1`, `/proc/<pid>/fd/1`. The number is capped at
+# nine digits so `int()` of it always fits the C `int` that `os.dup` takes.
+_DESCRIPTOR_ALIAS = re.compile(
+    r"/dev/(?P<std>stdin|stdout|stderr)"
+    r"|(?:/dev|/proc/(?P<pid>self|[0-9]+))/fd/(?P<fd>0|[1-9][0-9]{0,8})"
+)
+_STD_DESCRIPTORS = {"stdin": 0, "stdout": 1, "stderr": 2}
+
+# Symlink hops `_descriptor_alias` follows before giving up, the kernel's own
+# limit on Linux (`MAXSYMLINKS`); a link loop ends there and answers None.
+_MAX_LINK_HOPS = 40
+
+
+def _descriptor_alias(path: str | Path) -> str | None:
+    """The descriptor alias *path* is or links to, e.g. `/dev/fd/1`, else None (#307).
+
+    Same predicate as chunking-strategies-lab#334, so the helpers stay alike.
+    This has to be decided on the path AS GIVEN, one symlink hop at a time,
+    because what the alias resolves to depends on the platform and on what the
+    descriptor is, and none of the answers is the alias:
+
+    - macOS, any descriptor: `realpath("/dev/stdout")` is `/dev/fd/1`, and
+      `os.stat` of it reports the file BEHIND the descriptor. Redirected to a
+      regular file it looked like one, and the temp file was attempted at
+      `/dev/fd/.1.<hex>.tmp`: `cost_table.py --out /dev/stdout > table.md`
+      exited 2 while `--out /dev/stdout | cat` exited 0.
+    - Linux, descriptor on a regular file: `/dev/stdout` links to
+      `/proc/self/fd/1`, which links to the file itself, so `realpath` is the
+      file's real path and the helper renames a new file over it. The shell's
+      descriptor is left on the orphaned inode, and with `>> log` every
+      earlier line is gone from the path.
+    - Linux, descriptor on a pipe: the last link reads `pipe:[N]`, a name that
+      does not exist, so `realpath` is a missing path inside `/proc/<pid>/fd/`.
+
+    Each hop is checked twice: as written, and with its directory part resolved
+    (the last component is left alone), so `/dev/fd/3` on Linux, where `/dev/fd`
+    is itself a link to `/proc/self/fd`, and a user's `out -> /dev/stdout` are
+    both found. A path that is none of these (every ordinary file, a missing
+    file, a link loop) answers None and takes the normal path unchanged.
+    """
+    try:
+        current = os.path.abspath(path)
+        for _ in range(_MAX_LINK_HOPS):
+            parent, name = os.path.split(current)
+            resolved = os.path.join(os.path.realpath(parent), name)
+            for candidate in (current, resolved):
+                if _DESCRIPTOR_ALIAS.fullmatch(candidate):
+                    return candidate
+            link = os.readlink(resolved)
+            current = os.path.normpath(os.path.join(os.path.dirname(resolved), link))
+    except (OSError, ValueError):
+        # Not a link (`readlink` raises EINVAL), missing, or unusable as a path.
+        pass
+    return None
+
+
+def _own_descriptor(alias: str) -> int | None:
+    """The descriptor number, if *alias* names one of THIS process's descriptors.
+
+    `/dev/stdout`, `/dev/fd/N`, `/proc/self/fd/N` and `/proc/<our pid>/fd/N` do;
+    `/proc/<another pid>/fd/N` does not and answers None.
+    """
+    match = _DESCRIPTOR_ALIAS.fullmatch(alias)
+    if match is None:
+        return None
+    if match["std"] is not None:
+        return _STD_DESCRIPTORS[match["std"]]
+    if match["pid"] in (None, "self", str(os.getpid())):
+        return int(match["fd"])
+    return None
+
+
+def _open_descriptor_alias(path: str | Path, alias: str) -> int:
+    """A new descriptor that writes where the one *alias* names writes (#307).
+
+    One of this process's own descriptors is duplicated with `os.dup`, which
+    shares the open file: the write lands at the descriptor's current position
+    (the end, under `>>`) and moves that position, so whatever the process or
+    the shell writes next follows it. That is what opening `/dev/fd/N` does on
+    macOS anyway; on Linux opening `/proc/self/fd/N` makes a SEPARATE open file
+    at offset 0, and with the `O_TRUNC` of a plain `open(path, "w")` it would
+    empty a `>> log` first, and the `cost-table wrote ...` line this process
+    prints next would overwrite the start of the table. Duplicating gives one
+    answer on both.
+
+    Another process's descriptor (`/proc/<pid>/fd/N`, Linux only) cannot be
+    duplicated, so *path* is opened, without `O_CREAT` and without `O_TRUNC`,
+    and with `O_APPEND` so the text follows what is already there.
+    """
+    own = _own_descriptor(alias)
+    if own is not None:
+        return os.dup(own)
+    return os.open(path, os.O_WRONLY | os.O_APPEND | os.O_NOCTTY)
+
+
+def _check_descriptor_alias(path: str | Path, alias: str) -> None:
+    """Raise the `OSError` a write to the descriptor *alias* names would (#307).
+
+    One of this process's own descriptors is asked for its access mode
+    (`fcntl` `F_GETFL`): closed, or open for reading only, is `EBADF`, which
+    is what the write itself raises. Nothing is written and
+    nothing is opened, so a pipe with no reader yet does not block. Another
+    process's descriptor is answered from `os.access`, as a device is.
+    """
+    own = _own_descriptor(alias)
+    if own is None:
+        os.stat(path)  # a process or descriptor that is gone: FileNotFoundError
+        if not os.access(path, os.W_OK):
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(path))
+        return
+    import fcntl  # POSIX only, like the aliases themselves
+
+    try:
+        flags = fcntl.fcntl(own, fcntl.F_GETFL)
+    except OSError as e:
+        raise OSError(e.errno, os.strerror(e.errno or errno.EBADF), str(path)) from None
+    if flags & os.O_ACCMODE == os.O_RDONLY:
+        raise OSError(errno.EBADF, os.strerror(errno.EBADF), str(path))
 
 
 def _write_through(target: Path, text: str, encoding: str) -> None:
@@ -263,9 +418,21 @@ def check_writable(path: str | Path) -> None:
     no temp file, so the answer for it is the target's own write permission
     and not the parent directory's: `/dev/null` passes although `/dev` is not
     writable. Nothing is opened, so a FIFO with no reader does not block here,
-    and nothing is created in the parent.
+    and nothing is created in the parent. (The write to such a FIFO then waits
+    for a reader, as `Path.write_text` does; no pre-flight can know whether
+    one will attach.)
+
+    A unix socket is refused, as the writer refuses it (#307): `open()` cannot
+    open one, and this used to pass it on its write bit. An alias for an open
+    descriptor (`/dev/stdout`, `/dev/fd/N`, a symlink to one) passes when the
+    descriptor is open for writing, whatever it is open on (#307).
     """
+    alias = _descriptor_alias(path)
+    if alias is not None:
+        _check_descriptor_alias(path, alias)
+        return
     target = _resolve_symlinked_target(Path(path))
+    _refuse_socket_target(target)
     if _is_passthrough_target(target):
         if not os.access(target, os.W_OK):
             raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(target))
@@ -299,11 +466,32 @@ def atomic_write_text(path: str | Path, text: str, encoding: str = "utf-8") -> N
     `Path.write_text` refuses it, instead of being renamed over (#299).
 
     By kind of existing target: a regular file is replaced by the rename; a
-    read-only one is refused; a directory is refused; anything else
-    (`/dev/null`, a FIFO, a socket) is written straight through with no temp
-    file and no rename (#304), see `_is_passthrough_target`.
+    read-only one is refused; a directory is refused; a unix socket is refused
+    with `OSError` (`EOPNOTSUPP`), because `open()` cannot open one (#307); a
+    device or a FIFO (`/dev/null`, a named pipe) is written straight through
+    with no temp file and no rename (#304), see `_is_passthrough_target`.
+
+    A destination that is an alias for an open descriptor (`/dev/stdout`,
+    `/dev/stderr`, `/dev/fd/N`, `/proc/self/fd/N`, `/proc/<pid>/fd/N`, or a
+    symlink to one) is written to that descriptor, with no temp file and no
+    rename, whatever the descriptor is open on: a terminal, a pipe or a regular
+    file (#307). See `_descriptor_alias` for why this is decided before the
+    path is resolved. NOTHING IS TRUNCATED: with `--out /dev/stdout >> log` the
+    earlier lines of `log` stay and *text* follows them, on macOS and on Linux.
+    This is deliberately not what `Path.write_text("/dev/stdout")` does on
+    Linux, where it re-opens the file with `O_TRUNC` and empties the log; a
+    descriptor is a stream its owner positioned, and the "contains exactly
+    *text*" promise above is about a file this helper was given by name. A
+    descriptor that is closed or not open for writing raises `OSError`
+    (`EBADF`).
     """
+    alias = _descriptor_alias(path)
+    if alias is not None:
+        with os.fdopen(_open_descriptor_alias(path, alias), "w", encoding=encoding) as out:
+            out.write(text)
+        return
     target = _resolve_symlinked_target(Path(path))
+    _refuse_socket_target(target)
     if _is_passthrough_target(target):
         _write_through(target, text, encoding)
         return
