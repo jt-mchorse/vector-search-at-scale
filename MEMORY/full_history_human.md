@@ -2660,3 +2660,34 @@ available: the Linux behaviour is covered by the PR's CI run only, and the
 docstring's statement that Linux answers `ENXIO` for opening a socket was not
 measured. The work was started on 2026-12-03 by a session that was
 interrupted and finished on 2026-12-04. PR #309.
+
+## 2026-12-08 — Issue #310: a bad cost-table input is now reported with its own path
+
+`scripts/cost_table.py` exits 2 when one of its input files is bad, but the
+message did not always say which file. A file that was not valid JSON or not
+valid UTF-8 was reported as `input file is not valid ...` with no path, even
+though one invocation reads `main.tf` and a `matrix.json` and a `c001.json`
+per run directory. A `matrix.json` that parsed but had the wrong shape was
+reported as `<dir>/c001.json is not a valid cost-table input`, naming the
+file beside it, which was fine.
+
+`main` already kept a variable naming the file it was reading, but it was set
+to `c001.json` before `load_throughput_qps` ran, and that function reads
+`matrix.json` first. `load_throughput_qps` now takes an optional `reading`
+callback and calls it with each file just before reading it. `main` passes a
+callback that updates the variable, and the two decode messages now print it.
+
+Measured on `origin/main` 1b9e5e9 with a copy of the committed `stub-10k` run
+and one file changed: all five cases in the issue's table reproduced, and
+after the change each message starts with the path of the file that was
+changed. The exit code is 2 before and after.
+
+Sixteen new tests. With `scripts/cost_table.py` put back to `origin/main`,
+thirteen fail and three pass; the three are controls for cases the old code
+already reported correctly. One existing test replaced `load_throughput_qps`
+with a two-argument stub and needed the new parameter added. The suite went
+from 1863 to 1879 passing on Python 3.11. The text after the path for a
+wrong-shape `matrix.json` is still the raw Python error (`'int' object is not
+iterable`); rewording it was deferred in the session plan. The work was
+started on 2026-12-07 by a session that was interrupted and finished on
+2026-12-08. PR #312.

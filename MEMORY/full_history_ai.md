@@ -3199,3 +3199,23 @@ context_for_next_session:
   - "CHECK_WRITABLE_ON_AN_ALIAS_USES_fcntl_F_GETFL_closed_or_read_only_is_EBADF_nothing_is_opened_or_written"
 followups: []
 ---
+
+---
+session: 2026-12-08T08:22Z
+issue: 310
+branch: session/2026-12-07-0826-issue-310
+focus: COST_TABLE_DECODE_ERRORS_NAMED_NO_FILE_AND_A_BAD_MATRIX_JSON_WAS_REPORTED_AS_C001_JSON_NOW_LOAD_THROUGHPUT_QPS_ANNOUNCES_EACH_FILE_BEFORE_READING_IT_AND_EVERY_EXIT_2_ARM_PRINTS_THAT_PATH
+phase: shipped
+delta:
+  files_changed: 3
+  tests_added: 16
+  suite: "3.11 [dev,plot,qdrant] 1863 -> 1879 passed / 3 skipped; ruff check + format clean"
+decisions_made: []
+measured: "origin/main 1b9e5e9 (macOS, 3.11.14), cost_table --dry --load-results 1m=results/load/stub-10k --load-results 10m=<copy with one file changed>: truncated matrix.json, non-UTF-8 matrix.json and truncated c001.json -> 'input file is not valid JSON/UTF-8' with no path; matrix.json with mixed concurrency types or cells=5 -> '<dir>/c001.json is not a valid cost-table input'; all rc 2. After: all five start with the path of the changed file, rc 2. Revert of scripts/cost_table.py: 13 of 16 new tests red, 3 controls green. Started 2026-12-07 by an interrupted session, finished 2026-12-08. PR #312."
+context_for_next_session:
+  - "LOAD_THROUGHPUT_QPS_TAKES_OPTIONAL_reading_CALLBACK_called_with_matrix_json_when_present_then_c001_json_main_passes_now_reading_which_sets_current_input"
+  - "A_TEST_THAT_STUBS_load_throughput_qps_MUST_ACCEPT_tier_AND_reading_test_cost_table_results_dir_source_had_a_two_argument_lambda_and_went_red_as_exit_2"
+  - "load_throughput_backend_load_n_vectors_load_dim_REREAD_c001_json_AFTER_load_throughput_qps_so_current_input_is_already_that_file"
+  - "THE_TEXT_AFTER_THE_PATH_FOR_A_WRONG_SHAPE_matrix_json_IS_STILL_THE_RAW_EXCEPTION_TEXT_deferred_in_the_session_plan"
+followups: []
+---
