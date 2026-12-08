@@ -52,7 +52,7 @@ import math
 import re
 import sys
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -162,7 +162,11 @@ def parse_terraform_tiers(tf_main_text: str) -> dict[str, TierSizing]:
     return tiers
 
 
-def load_throughput_qps(results_dir: Path, tier: str | None = None) -> float:
+def load_throughput_qps(
+    results_dir: Path,
+    tier: str | None = None,
+    reading: Callable[[Path], None] | None = None,
+) -> float:
     """Read `throughput_qps` from `c001.json` under `results_dir`.
 
     `c001.json` is the concurrency-1 cell; the load harness writes it
@@ -174,6 +178,11 @@ def load_throughput_qps(results_dir: Path, tier: str | None = None) -> float:
     `--load-results TIER=PATH` override), or ``None`` for the default
     `--run-id` directory, which all three tiers share. It only shapes the
     missing-file hint.
+
+    `reading`, when given, is called with each file just before it is read and
+    parsed: `matrix.json` (when present), then `c001.json`. `main` uses it to
+    name the file a failure belongs to. Without it, a bad `matrix.json` was
+    reported as the `c001.json` beside it (#310).
     """
     c01_path = results_dir / "c001.json"  # concurrency=1 cell from the load harness
     if not c01_path.exists():
@@ -206,6 +215,8 @@ def load_throughput_qps(results_dir: Path, tier: str | None = None) -> float:
     # run's cells, so a `c001.json` it does not list is stale.
     matrix_path = results_dir / "matrix.json"
     if matrix_path.exists():
+        if reading is not None:
+            reading(matrix_path)
         matrix = loads_json(matrix_path.read_text(encoding="utf-8"))
         # A `matrix.json` that is not an object raised AttributeError, past every
         # exit-2 arm in `main` (#217).
@@ -220,6 +231,8 @@ def load_throughput_qps(results_dir: Path, tier: str | None = None) -> float:
                 f"over from an earlier run. Re-run the load harness with concurrency 1 "
                 f"in `--concurrency` to measure the cost-table basis."
             )
+    if reading is not None:
+        reading(c01_path)
     payload = loads_json(c01_path.read_text(encoding="utf-8"))
     qps = payload["throughput_qps"]
     # The value as the file holds it: a real number, not a bool and not a string
@@ -947,10 +960,18 @@ def main(argv: list[str] | None = None) -> int:
     # `load_throughput_qps`'s carefully-worded "Re-run the load harness" message
     # actually reach the operator instead of being buried in a stack trace.
     # Names whichever input the block below is currently reading, so the
-    # value-axis handler can say *which* file was bad. `main` loads the
-    # terraform file and then one `c001.json` per tier, so an undifferentiated
-    # "invalid input" would leave the operator to guess among several paths.
+    # handlers can say *which* file was bad. `main` loads the terraform file
+    # and then, per run directory, `matrix.json` and `c001.json`, so an
+    # undifferentiated "invalid input" would leave the operator to guess among
+    # several paths. The two decode arms printed "input file is not valid ..."
+    # with no path at all, and nothing pointed this at `matrix.json` while that
+    # file was read, so a bad `matrix.json` was blamed on `c001.json` (#310).
     current_input = args.tf_main
+
+    def _now_reading(path: Path) -> None:
+        nonlocal current_input
+        current_input = str(path)
+
     try:
         tf_text = Path(args.tf_main).read_text(encoding="utf-8")
         tiers = parse_terraform_tiers(tf_text)
@@ -970,7 +991,7 @@ def main(argv: list[str] | None = None) -> int:
         def _read(directory: Path, tier: str | None = None) -> _Measurement:
             return _Measurement(
                 directory=directory,
-                qps=load_throughput_qps(directory, tier),
+                qps=load_throughput_qps(directory, tier, _now_reading),
                 backend=load_throughput_backend(directory),
                 n_vectors=load_n_vectors(directory),
                 dim=load_dim(directory),
@@ -1030,7 +1051,7 @@ def main(argv: list[str] | None = None) -> int:
         # branch above and leaked a raw traceback at exit 1. Translate it to a
         # clean exit 2, completing the #83/#84/#85 exit-code contract (sibling of
         # llm-eval-harness#174 / prompt-regression-suite#126).
-        print(f"input file is not valid UTF-8: {exc}", file=sys.stderr)
+        print(f"{current_input} is not valid UTF-8: {exc}", file=sys.stderr)
         return 2
     except json.JSONDecodeError as exc:
         # A `c001.json` supplied via `--load-results TIER=PATH` is operator input
@@ -1039,7 +1060,7 @@ def main(argv: list[str] | None = None) -> int:
         # reads in this same change — is bad input, not an internal error. Exit 2,
         # not a raw traceback. (Deep schema validation of a well-formed-JSON but
         # wrong-shape c001.json stays out of scope, matching the plot scripts.)
-        print(f"input file is not valid JSON: {exc}", file=sys.stderr)
+        print(f"{current_input} is not valid JSON: {exc}", file=sys.stderr)
         return 2
     except (TypeError, ValueError, KeyError) as exc:
         # A file that parses as JSON (or as terraform) but isn't a valid input is
