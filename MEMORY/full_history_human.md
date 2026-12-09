@@ -2691,3 +2691,34 @@ wrong-shape `matrix.json` is still the raw Python error (`'int' object is not
 iterable`); rewording it was deferred in the session plan. The work was
 started on 2026-12-07 by a session that was interrupted and finished on
 2026-12-08. PR #312.
+
+## 2026-12-09 — Issue #311: a matrix with no cells is refused instead of charted
+
+`scripts/plot_latency.py` accepted a `matrix.json` whose `cells` was `[]`,
+`""` or `{}`. `_load_matrix` looped over `cells` without checking it, and all
+three loop zero times, so each loaded as a matrix with no cells. The script
+then exited 0, printed a table with a header and no rows, and wrote a chart
+with axes and no lines under the run's real chart name, where it would
+replace a good chart. `"cells": 5` was refused, because an integer cannot be
+looped over at all.
+
+`_load_matrix` now requires `cells` to be a non-empty list and raises
+`ValueError` otherwise. The exit-2 arm that was already in `main` reports it
+with the file's path. The wording is the sentence `plot_hnsw_frontier.py`
+prints for the same problem in a grid: `it needs a non-empty `cells` list;
+got <type>`. The benchmark itself cannot write such a file, so this only
+affects a truncated or hand-edited input.
+
+Measured on `origin/main` aabb3d1 with the committed `stub-10k` matrix and
+`cells` replaced: the three values above gave exit 0 and one PNG each. A
+non-empty dict, a non-empty string, `5` and `null` were already exit 2, with
+the raw Python error after the path. After the change all seven exit 2 with
+the new sentence, print nothing on stdout and do not create `--out-dir`.
+
+Twelve new tests. With `scripts/plot_latency.py` put back to `origin/main`,
+nine fail and three pass; the three are controls (the committed matrix and a
+one-cell matrix still render, and a missing `cells` key keeps its message).
+Five of the nine were already exit 2 and fail only on the message text. The
+suite went from 1879 to 1891 passing on Python 3.11; Python 3.12 was not run
+locally. The worktree was created on 2026-12-08 by a session that posted the
+plan and was interrupted before changing anything. PR #313.
