@@ -83,6 +83,18 @@ def _load_matrix(path: Path) -> LoadMatrix:
     data = loads_json(path.read_text())
     _check_identity(data["run_id"], data["backend"], "")
     workload = Workload(**data["workload"])
+    # `cells` must be a non-empty list (#311). The loop below runs zero times
+    # over `[]`, `""` and `{}`, so each of them loaded as a matrix with no cells
+    # and `main` wrote an axes-only chart under the run's real chart name at
+    # exit 0, over any good chart already there. The writer cannot produce such
+    # a file (`run_under_load` raises on empty `concurrency_levels`), and the
+    # sibling `plot_hnsw_frontier.py` refuses the same three values in a grid.
+    raw_cells = data["cells"]
+    if not isinstance(raw_cells, list) or not raw_cells:
+        raise ValueError(
+            f"it needs a non-empty `cells` list; got {type(raw_cells).__name__}"
+            + (" with no entries" if isinstance(raw_cells, list) else "")
+        )
     cells: list[LoadCell] = []
     # The numerics go to `LoadCell` as the file holds them, with no `int()` /
     # `float()` in front (#241). `LoadCell`'s guards are the rule, and they used
@@ -90,7 +102,7 @@ def _load_matrix(path: Path) -> LoadMatrix:
     # it as ints, as did a string `throughput_qps` -- while `LatencyStats` on the
     # same cell got its fields raw and refused a string. The writer only ever
     # emits ints and floats, so nothing it writes changes.
-    for i, c in enumerate(data["cells"]):
+    for i, c in enumerate(raw_cells):
         _check_identity(c["run_id"], c["backend"], f"cell {i} ")
         cells.append(
             LoadCell(

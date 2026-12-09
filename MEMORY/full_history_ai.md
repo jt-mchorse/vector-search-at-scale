@@ -3219,3 +3219,23 @@ context_for_next_session:
   - "THE_TEXT_AFTER_THE_PATH_FOR_A_WRONG_SHAPE_matrix_json_IS_STILL_THE_RAW_EXCEPTION_TEXT_deferred_in_the_session_plan"
 followups: []
 ---
+
+---
+session: 2026-12-09T08:24Z
+issue: 311
+branch: session/2026-12-08-0825-issue-311
+focus: PLOT_LATENCY_LOADED_A_MATRIX_JSON_WHOSE_cells_WAS_AN_EMPTY_LIST_STRING_OR_DICT_AS_ZERO_CELLS_AND_WROTE_AN_AXES_ONLY_CHART_AT_EXIT_0_NOW_load_matrix_REQUIRES_A_NON_EMPTY_LIST_AND_THE_EXISTING_EXIT_2_ARM_REPORTS_IT
+phase: shipped
+delta:
+  files_changed: 2
+  tests_added: 12
+  suite: "3.11 [dev,plot,qdrant] 1879 -> 1891 passed / 3 skipped; ruff check + format clean"
+decisions_made: []
+measured: "origin/main aabb3d1 (macOS, 3.11.14), plot_latency on the committed results/load/stub-10k/matrix.json with cells replaced: [] and empty string and {} -> rc 0, a header-only table, 1 PNG in --out-dir; a non-empty dict, a non-empty string, 5 and null -> rc 2 with the raw exception text. After: all seven rc 2 with 'it needs a non-empty `cells` list; got <type>', nothing on stdout, --out-dir not created. Revert of scripts/plot_latency.py: 9 of 12 new tests red, 3 controls green; 5 of the 9 were already rc 2 and fail on message text only. 3.12 not run. Worktree created 2026-12-08 by an interrupted session that had posted the plan and changed nothing. PR #313."
+context_for_next_session:
+  - "load_matrix_READS_data_cells_BY_INDEX_NOT_get_so_a_missing_key_stays_a_KeyError_and_a_non_dict_top_level_stays_a_TypeError_both_already_inside_the_exit_2_arm"
+  - "THE_SENTENCE_IS_THE_SAME_ONE_plot_hnsw_frontier_validate_grid_shape_PRINTS_it_needs_a_non_empty_cells_list_got_TYPE_with_the_suffix_with_no_entries_for_an_empty_list"
+  - "A_GOOD_MATRIX_PLUS_AN_EMPTY_COPY_OF_IT_WAS_ALREADY_RC_2_BEFORE_THE_FIX_through_the_duplicate_run_id_arm_the_test_for_it_is_red_on_revert_only_because_it_asserts_the_bad_files_path"
+  - "PYPROJECT_addopts_HAS_q_ALREADY_passing_another_q_drops_the_pass_count_line_run_plain_pytest_to_read_totals"
+followups: []
+---
