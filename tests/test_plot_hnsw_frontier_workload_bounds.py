@@ -126,6 +126,10 @@ def test_a_non_positive_workload_is_refused_without_a_backend_key(tmp_path: Path
 
 
 def test_a_grid_the_writer_produced_still_renders(tmp_path: Path, capsys) -> None:
+    # The PNG asserted at the end is only written when the `plot` extra is
+    # installed; without it the script prints the table and skips the chart
+    # at exit 0 (#315).
+    pytest.importorskip("matplotlib")
     run_grid(
         n_vectors=200,
         n_queries=20,

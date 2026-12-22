@@ -167,6 +167,8 @@ def test_a_repeated_run_id_exits_2_and_leaves_no_png(
 
 def test_unique_run_ids_paint_only_the_frontier_red(tmp_path: Path, monkeypatch) -> None:
     """Control: green before and after #247."""
+    # Without the `plot` extra there is no scatter to spy on (#315).
+    pytest.importorskip("matplotlib")
     import matplotlib.axes
 
     painted: list[tuple[float, float, object]] = []
