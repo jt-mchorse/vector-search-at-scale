@@ -2759,3 +2759,40 @@ venv shows 3 failed (the original two and the lock) and the CI-shaped venv
 shows 1 failed (the lock). On the current tree the lock examines seven
 optional imports in four files and reports none. Linux and Python 3.14 were
 not run locally. PR #318.
+
+## 2026-12-22 — Issue #316: `make up` now honours the tier set in `terraform.tfvars`
+
+The README quickstart tells the operator to copy `terraform.tfvars.example`
+to `terraform.tfvars` and set `scale_tier` there. The Makefile had
+`SCALE ?= 1m` and passed `-var "scale_tier=$(SCALE)"` from `plan`, `up` and
+`down`. A `-var` flag outranks `terraform.tfvars`, so the value in the file
+was never used. An operator who wrote `scale_tier = "100m"` and ran a bare
+`make up` got the 1m tier applied with `-auto-approve`.
+
+`SCALE` no longer has a default. The three targets pass the flag only when
+`SCALE` is non-empty, and otherwise leave the tier to `terraform.tfvars`.
+`scale_tier` has no default in `variables.tf`, so with neither set Terraform
+asks for it. The Makefile header and `make help`, the README step and the
+comment in `terraform.tfvars.example` now say the same thing: `SCALE=<tier>`
+wins for that command, otherwise the file's value is used. The issue offered
+a second remedy, documenting `SCALE` as the only source. It was not taken
+because a `scale_tier` left in someone's `terraform.tfvars` would still be
+overridden without a message.
+
+Measured on `origin/main` 8a8bc6d: `make -n plan`, `make -n up` and
+`make -n down` each printed `-var "scale_tier=1m"`. In a scratch copy of the
+env with `scale_tier = "100m"` in `terraform.tfvars`, `terraform console`
+gave instance type `m6i.large` with that flag and `r6i.4xlarge` without it.
+After the change the bare targets print no `-var`, and `make -n up SCALE=1m`
+prints the same command as before.
+
+Twenty-six new tests, twenty of which read `make -n` output and skip when
+`make` is not installed. With the Makefile, README and example file put back
+to `origin/main`, twelve fail and fourteen pass; the fourteen are controls
+(`SCALE` given on the command line or in the environment prints the same
+command before and after, the variable has no Terraform default, and the
+example file sets `scale_tier`). The suite went from 1891 to 1917 passing on
+Python 3.11 and 3.12. No `terraform plan`, `apply` or `destroy` was run, so
+the prompt for a missing tier and the behaviour of `destroy` with a tier
+other than the one applied were not observed. `make -n` was run with GNU
+Make 3.81 on macOS only. PR #319.

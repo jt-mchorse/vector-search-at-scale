@@ -3259,3 +3259,23 @@ context_for_next_session:
   - "THE_OPTIONAL_SET_IS_DERIVED_every_declared_distribution_plus_every_importorskip_name_minus_base_and_the_extras_on_the_README_install_line_that_precedes_pytest_weaviate_client_is_a_distribution_name_not_the_import_name_weaviate"
 followups: []
 ---
+
+---
+session: 2026-12-22T08:39Z
+issue: 316
+branch: session/2026-12-22-0833-issue-316
+focus: MAKE_PLAN_UP_DOWN_PASSED_var_scale_tier_FROM_A_SCALE_DEFAULT_OF_1m_WHICH_OUTRANKS_terraform_tfvars_SO_THE_VALUE_THE_README_SAYS_TO_SET_WAS_NEVER_USED_NOW_THE_FLAG_IS_PASSED_ONLY_WHEN_SCALE_IS_GIVEN
+phase: shipped
+delta:
+  files_changed: 4
+  tests_added: 26
+  suite: "3.11 and 3.12 [dev,plot,qdrant] 1891 -> 1917 passed / 3 skipped; ruff check + format clean; terraform fmt -check clean"
+decisions_made: []
+measured: "origin/main 8a8bc6d (macOS, GNU Make 3.81): make -n plan, up and down with no SCALE each print -var scale_tier=1m; terraform console in a scratch copy with scale_tier 100m in terraform.tfvars gives local.tier.instance_type m6i.large with that flag and r6i.4xlarge without it. After: the three bare targets print no -var; make -n up SCALE=1m and SCALE=10m make -n up print the same text as before. Revert of Makefile, README.md and terraform.tfvars.example: 12 of 26 new tests red, 14 controls green; Makefile alone reverted: 10 red. With make off PATH: 6 passed, 20 skipped. No terraform plan, apply or destroy was run. PR #319."
+context_for_next_session:
+  - "SCALE_HAS_NO_DEFAULT_IN_THE_MAKEFILE_ON_PURPOSE_TIER_VAR_is_built_with_if_strip_SCALE_so_an_empty_SCALE_also_passes_no_flag"
+  - "scale_tier_HAS_NO_DEFAULT_IN_variables_tf_so_a_bare_target_with_no_tfvars_value_makes_terraform_ask_this_was_not_observed_only_read_from_the_variable_block"
+  - "THE_NEW_TEST_READS_make_n_OUTPUT_AND_STRIPS_SCALE_AND_MAKEFLAGS_FROM_THE_CHILD_ENVIRONMENT_it_skips_20_of_26_when_make_is_absent"
+  - "make_up_SCALE_10m_THEN_A_BARE_make_down_EVALUATES_THE_CONFIG_AT_THE_tfvars_TIER_destroy_acts_on_the_state_file_so_the_help_line_no_longer_says_at_the_given_tier_not_observed_against_AWS"
+followups: []
+---
