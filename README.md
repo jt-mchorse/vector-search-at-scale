@@ -62,6 +62,8 @@ make fmt-check
 cd terraform/envs/benchmark
 cp terraform.tfvars.example terraform.tfvars
 # Edit terraform.tfvars to set scale_tier and (optionally) ssh_ingress_cidrs.
+# SCALE=<tier> on a make command overrides scale_tier for that command; without
+# SCALE, `make plan`, `make up` and `make down` use the terraform.tfvars value.
 cd ../../..
 make plan SCALE=1m
 

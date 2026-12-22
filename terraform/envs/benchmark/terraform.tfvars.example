@@ -1,5 +1,7 @@
 # Copy to terraform.tfvars and edit. terraform.tfvars is .gitignored.
 
+# The tier `make plan`, `make up` and `make down` use when run without SCALE.
+# `SCALE=<tier>` on the make command overrides this value for that command.
 scale_tier        = "1m"
 region            = "us-east-1"
 availability_zone = "us-east-1a"
