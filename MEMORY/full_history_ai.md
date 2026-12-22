@@ -3239,3 +3239,23 @@ context_for_next_session:
   - "PYPROJECT_addopts_HAS_q_ALREADY_passing_another_q_drops_the_pass_count_line_run_plain_pytest_to_read_totals"
 followups: []
 ---
+
+---
+session: 2026-12-22T08:37Z
+issue: 315
+branch: session/2026-12-22-0830-issue-315
+focus: README_QUICKSTART_DEV_ONLY_VENV_ENDED_2_FAILED_TWO_PLOT_CONTROL_TESTS_NEEDED_MATPLOTLIB_WITH_NO_IMPORTORSKIP_BOTH_NOW_SKIP_AND_A_SOURCE_LOCK_REQUIRES_EVERY_OPTIONAL_IMPORT_UNDER_tests_TO_FOLLOW_AN_IMPORTORSKIP
+phase: shipped
+delta:
+  files_changed: 3
+  tests_added: 21
+  suite: "3.11 and 3.12 [dev] 2 failed / 1844 passed / 48 skipped -> 1865 passed / 50 skipped; 3.11 and 3.12 [dev,plot,qdrant] 1891 -> 1912 passed / 3 skipped; ruff check + format clean"
+decisions_made: []
+measured: "origin/main 8a8bc6d (macOS, 3.11.14 and 3.12.12, fresh venvs): pip install -e '.[dev]' then pytest -> 2 failed, 1844 passed, 48 skipped on both; '.[dev,plot,qdrant]' -> 1891 passed, 3 skipped on both. After: [dev] 1865 passed, 50 skipped; [dev,plot,qdrant] 1912 passed, 3 skipped, the two fixed tests run there. Two test files restored from origin/main with the lock kept: [dev] 3 failed (the two originals and the lock), [dev,plot,qdrant] 3.11 1 failed (the lock). Lock mutants against its 26 tests: every import counted as guarded 9 failed, line-order comparison dropped 1 failed. The lock examines 7 optional imports in 4 test files and reports none. Linux and 3.14 not run. PR #318."
+context_for_next_session:
+  - "THE_LOCK_SEES_IMPORT_STATEMENTS_ONLY_a_test_that_asserts_on_a_PNG_with_no_matplotlib_import_is_not_caught_test_a_grid_the_writer_produced_still_renders_was_that_shape_only_a_dev_only_suite_run_catches_it"
+  - "CI_HAS_NO_DEV_ONLY_RUN_the_python_job_installs_dev_plot_qdrant_a_second_install_of_dev_alone_plus_pytest_was_suggested_in_PR_318_and_not_added"
+  - "A_GUARD_COUNTS_WHEN_IT_IS_ON_AN_EARLIER_LINE_OF_THE_SAME_OR_AN_ENCLOSING_FUNCTION_AT_MODULE_LEVEL_OR_IN_A_SAME_FILE_MODULE_LEVEL_HELPER_CALLED_FIRST_fixtures_and_self_methods_are_not_followed"
+  - "THE_OPTIONAL_SET_IS_DERIVED_every_declared_distribution_plus_every_importorskip_name_minus_base_and_the_extras_on_the_README_install_line_that_precedes_pytest_weaviate_client_is_a_distribution_name_not_the_import_name_weaviate"
+followups: []
+---

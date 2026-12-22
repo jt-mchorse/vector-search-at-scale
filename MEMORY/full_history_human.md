@@ -2722,3 +2722,40 @@ Five of the nine were already exit 2 and fail only on the message text. The
 suite went from 1879 to 1891 passing on Python 3.11; Python 3.12 was not run
 locally. The worktree was created on 2026-12-08 by a session that posted the
 plan and was interrupted before changing anything. PR #313.
+
+## 2026-12-22 — Issue #315: the README quickstart ended with two failed tests
+
+The README tells a reader to run `pip install -e '.[dev]'` and then `pytest`.
+In a venv built that way the suite ended `2 failed, 1844 passed, 48 skipped`.
+`test_unique_run_ids_paint_only_the_frontier_red` imported `matplotlib.axes`
+directly, and `test_a_grid_the_writer_produced_still_renders` asserted that a
+PNG exists, which `plot_hnsw_frontier.py` only writes when matplotlib is
+installed. CI installs `[dev,plot,qdrant]`, so it never ran the suite without
+matplotlib.
+
+Both tests now call `pytest.importorskip("matplotlib")` first, as the other
+plot tests do. Nothing under `src/` or `scripts/` changed.
+
+`tests/test_importorskip_modules_are_installable.py` gained a second lock. It
+reads every file under `tests/` and fails when an import of a module the
+quickstart venv lacks is not preceded by an `importorskip` for it. The guard
+may be earlier in the same function, in an enclosing function, at module
+level, or in a same-file helper called first, which is how four tests in
+`test_backend_unreachable_server.py` skip. The set of modules is derived from
+`pyproject.toml` and from the README install line that precedes `pytest`.
+Because the lock reads source, it also fails in CI's venv.
+
+The lock sees import statements only. The second of the two failures had no
+import to read, so putting that one back leaves the lock green. Only a suite
+run without the extras catches it. CI has no such run; the pull request
+describes one and leaves the choice to the maintainer.
+
+Measured on `origin/main` 8a8bc6d in fresh venvs on Python 3.11.14 and
+3.12.12. The `[dev]` venv went from 2 failed, 1844 passed, 48 skipped to 1865
+passed, 50 skipped on both. The `[dev,plot,qdrant]` venv went from 1891 to
+1912 passed with 3 skipped on both, and the two fixed tests run there. With
+the two test files put back to `origin/main` and the lock kept, the `[dev]`
+venv shows 3 failed (the original two and the lock) and the CI-shaped venv
+shows 1 failed (the lock). On the current tree the lock examines seven
+optional imports in four files and reports none. Linux and Python 3.14 were
+not run locally. PR #318.
