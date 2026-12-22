@@ -3,10 +3,17 @@
 # `make up SCALE=1m` brings up one VPC + three EC2 backends (pgvector, qdrant, weaviate)
 # at the named scale tier. `make down SCALE=1m` tears them all back down. State lives in
 # terraform/envs/benchmark/terraform.tfstate (local, single-operator) by default.
+#
+# Where the tier comes from: `SCALE=<tier>` on the command wins for that command.
+# Without it, plan/up/down pass no `-var scale_tier` at all, so Terraform reads
+# `scale_tier` from terraform/envs/benchmark/terraform.tfvars, and asks for it if
+# that is not set either. SCALE deliberately has no default here: a default would
+# be passed as `-var`, which outranks terraform.tfvars, and `make up` would apply
+# that tier over the one the operator wrote in the file (#316).
 
 ENV := terraform/envs/benchmark
-SCALE ?= 1m
 TF := terraform -chdir=$(ENV)
+TIER_VAR := $(if $(strip $(SCALE)),-var "scale_tier=$(strip $(SCALE))")
 
 .PHONY: help fmt fmt-check validate init plan up down output destroy clean
 
@@ -18,7 +25,11 @@ help:
 	@echo "  make validate         terraform init -backend=false + validate per module"
 	@echo "  make plan SCALE=1m    terraform plan for the given tier (1m | 10m | 100m)"
 	@echo "  make up SCALE=1m      apply the plan"
-	@echo "  make down SCALE=1m    destroy everything in the env at the given tier"
+	@echo "  make down SCALE=1m    destroy everything in the env's state"
+	@echo ""
+	@echo "  Tier for plan/up/down: SCALE=<tier> wins for that command; without SCALE,"
+	@echo "  scale_tier from $(ENV)/terraform.tfvars is used."
+	@echo ""
 	@echo "  make output           show endpoints from current state"
 	@echo "  make clean            wipe local terraform state (DOES NOT destroy AWS resources)"
 
@@ -39,16 +50,16 @@ init:
 	$(TF) init -input=false
 
 plan: init
-	$(TF) plan -var "scale_tier=$(SCALE)"
+	$(TF) plan $(TIER_VAR)
 
 up: init
-	$(TF) apply -auto-approve -var "scale_tier=$(SCALE)"
+	$(TF) apply -auto-approve $(TIER_VAR)
 
 output:
 	$(TF) output
 
 down:
-	$(TF) destroy -auto-approve -var "scale_tier=$(SCALE)"
+	$(TF) destroy -auto-approve $(TIER_VAR)
 
 # Doesn't touch AWS — only useful after a successful `make down`.
 clean:
