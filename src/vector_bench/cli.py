@@ -23,10 +23,12 @@ from typing import Any
 
 from vector_bench.backends import make_backend
 from vector_bench.harness import Workload, _check_run_id, run_benchmark
+from vector_bench.io_utils import standing_in_for_a_missing_stderr
 from vector_bench.load import render_table, run_under_load
 from vector_bench.types import BackendError
 
 
+@standing_in_for_a_missing_stderr()
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="vector-bench",

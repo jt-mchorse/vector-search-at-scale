@@ -67,7 +67,11 @@ from vector_bench.cost import (  # noqa: E402
     UnknownInstanceTypeError,
     cost_per_query,
 )
-from vector_bench.io_utils import atomic_write_text, loads_json  # noqa: E402
+from vector_bench.io_utils import (  # noqa: E402
+    atomic_write_text,
+    loads_json,
+    standing_in_for_a_missing_stderr,
+)
 from vector_bench.prices import aws_us_east_1_snapshot  # noqa: E402
 
 DEFAULT_TFVARS_PATH = _REPO_ROOT / "terraform/envs/benchmark/main.tf"
@@ -890,6 +894,7 @@ def resolve_engine_throughput(
     return {engine: by_engine.get(engine, fallback) for engine in ENGINES}
 
 
+@standing_in_for_a_missing_stderr()
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(

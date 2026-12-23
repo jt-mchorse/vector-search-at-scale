@@ -51,7 +51,11 @@ from vector_bench.backends.weaviate import (  # noqa: E402
     validate_hnsw_params as validate_weaviate_hnsw,
 )
 from vector_bench.harness import Workload, dump_benchmark_json, run_benchmark  # noqa: E402
-from vector_bench.io_utils import atomic_write_text, check_writable  # noqa: E402
+from vector_bench.io_utils import (  # noqa: E402
+    atomic_write_text,
+    check_writable,
+    standing_in_for_a_missing_stderr,
+)
 from vector_bench.types import BackendError  # noqa: E402
 
 #: Each backend's own argument names for the grid's three HNSW knobs, and
@@ -264,6 +268,7 @@ def run_grid(
     return grid_payload
 
 
+@standing_in_for_a_missing_stderr()
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--n-vectors", type=int, default=2000)

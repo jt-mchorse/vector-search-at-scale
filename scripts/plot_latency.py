@@ -36,7 +36,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from vector_bench.harness import LatencyStats, Workload, _check_run_id  # noqa: E402
-from vector_bench.io_utils import loads_json  # noqa: E402
+from vector_bench.io_utils import loads_json, standing_in_for_a_missing_stderr  # noqa: E402
 from vector_bench.load import LoadCell, LoadMatrix, render_table  # noqa: E402
 
 
@@ -209,6 +209,7 @@ def _maybe_plot(matrices: list[LoadMatrix], out_dir: Path) -> list[Path]:
     return written
 
 
+@standing_in_for_a_missing_stderr()
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("matrices", nargs="+", help="One or more matrix.json paths.")
