@@ -2796,3 +2796,48 @@ Python 3.11 and 3.12. No `terraform plan`, `apply` or `destroy` was run, so
 the prompt for a missing tier and the behaviour of `destroy` with a tier
 other than the one applied were not observed. `make -n` was run with GNU
 Make 3.81 on macOS only. PR #319.
+
+## 2026-12-23 — Issue #320: with stderr closed, diagnostics no longer land on stdout
+
+When a process is started with descriptor 2 closed (`2>&-`), Python sets
+`sys.stderr` to `None`. `print(..., file=None)` then writes to stdout, and
+`sys.stderr.write(...)` raises `AttributeError`. Measured on `origin/main`
+3d86e53 with Python 3.11.14 on macOS: `vector-bench load` left
+`# matrix.json -> ...` after its JSON at exit 0, so the redirected file no
+longer parsed; `plot_latency.py` appended its status line to the markdown
+table with and without matplotlib; `cost_table.py --no-dry --out /dev/stdout`
+put its note in the markdown; and `plot_hnsw_frontier.py` without matplotlib
+exited 1 with an empty stdout. Beyond the issue's table, six error paths
+written with `sys.stderr.write` exited 1 instead of 2 (for example
+`hnsw_grid.py --M ''`), and argparse usage text went to stdout for every
+entry point.
+
+The fix is one helper in `vector_bench/io_utils.py`,
+`standing_in_for_a_missing_stderr`, applied as a decorator to `main` in
+`vector_bench/cli.py` (which is both the `vector-bench` console script and
+`python -m vector_bench.cli`) and in each of the four scripts. No individual
+`print` or `write` call was edited. While `main` runs, a missing `sys.stderr`
+is a stream that discards, and a closed descriptor 2 is opened on the null
+device. Both are put back when `main` returns, so a program that calls
+`main([...])` in process keeps its own setting. The second part matters
+because the operating system hands out the lowest free descriptor number:
+before the fix the atomic writer's temp file, or the input file, was opened
+on descriptor 2 in all six commands that were recorded, and after it only
+the null device is.
+
+Sixty-five new tests in `tests/test_closed_stderr.py`. Most start real child
+processes with descriptor 2 closed and compare stdout, the files written and
+the exit code with the same command run with stderr on `/dev/null`. The rows
+that need matplotlib absent hide it inside the child, so they run the same
+way with and without the `plot` extra; two rows that need it present skip
+without it. One test fails if a new runnable file under `src/` or `scripts/`
+has a `main` without the decorator. With the six source files put back to
+`origin/main`, 51 fail and 14 pass with `.[dev,plot,qdrant]` on Python 3.11
+and 3.12, and 50 fail, 13 pass and 2 skip with `.[dev]`; the passing ones are
+controls (commands that write nothing to stderr, checks of the test helpers,
+and tests that an existing stderr still receives the lines). The suite went
+from 1938 to 2003 passing with `.[dev,plot,qdrant]`, and is 1954 passed with
+52 skipped with `.[dev]`. Linux was not run locally, and the real backends
+were not run with descriptor 2 closed. A traceback from an uncaught exception
+is printed after `main` has returned, so it is still dropped, at exit 1 as
+before. PR #321.

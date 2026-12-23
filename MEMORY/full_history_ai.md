@@ -3279,3 +3279,24 @@ context_for_next_session:
   - "make_up_SCALE_10m_THEN_A_BARE_make_down_EVALUATES_THE_CONFIG_AT_THE_tfvars_TIER_destroy_acts_on_the_state_file_so_the_help_line_no_longer_says_at_the_given_tier_not_observed_against_AWS"
 followups: []
 ---
+
+---
+session: 2026-12-23T08:29Z
+issue: 320
+branch: session/2026-12-23-0817-issue-320
+focus: WITH_DESCRIPTOR_2_CLOSED_sys_stderr_IS_None_SO_STATUS_AND_ERROR_LINES_WENT_TO_STDOUT_AND_sys_stderr_write_PATHS_EXITED_1_NOW_ONE_DECORATOR_ON_EVERY_main_GIVES_A_DISCARDING_STDERR_AND_PUTS_THE_NULL_DEVICE_ON_DESCRIPTOR_2_FOR_THE_DURATION
+phase: shipped
+delta:
+  files_changed: 7
+  tests_added: 65
+  suite: "3.11 and 3.12 [dev,plot,qdrant] 1938 -> 2003 passed / 3 skipped; 3.11 [dev] 1954 passed / 52 skipped; ruff check + format clean"
+decisions_made: []
+measured: "origin/main 3d86e53 (macOS, 3.11.14), each command with stderr on /dev/null and with descriptor 2 closed: vector-bench load rc 0/0 with '# matrix.json -> ...' after the JSON (json.loads Extra data); plot_latency rc 0/0 with its status line after the table in both install shapes; cost_table --no-dry --out /dev/stdout rc 0/0 and 130 bytes longer; plot_hnsw_frontier without matplotlib rc 0/1 and empty stdout; hnsw_grid --M '' and five other sys.stderr.write error paths rc 2/1; argparse usage text on stdout for all five mains. After: every row has equal exit codes and equal stdout (bytes, or JSON keys / line counts where timings differ). Files opened on descriptor 2 while main ran: before, the atomic writer's temp file or the input file in all six recorded commands; after, only /dev/null. Revert of the six source files: [dev,plot,qdrant] 51 of 65 new tests red and 14 controls green on 3.11 and 3.12; [dev] 50 red, 13 green, 2 skipped."
+context_for_next_session:
+  - "standing_in_for_a_missing_stderr_IS_A_contextmanager_USED_AS_A_DECORATOR_ON_main_in_cli_py_and_the_four_scripts_a_lock_requires_it_on_every_file_under_src_or_scripts_that_has_a_main_guard"
+  - "BOTH_sys_stderr_AND_DESCRIPTOR_2_ARE_PUT_BACK_WHEN_main_RETURNS_so_an_uncaught_traceback_printed_after_main_is_still_dropped_at_exit_1"
+  - "THE_NO_MATPLOTLIB_ROWS_HIDE_IT_IN_THE_CHILD_WITH_sys_modules_matplotlib_None_so_they_run_in_both_install_shapes_the_two_with_matplotlib_rows_importorskip"
+  - "CHILD_ROWS_USE_RELATIVE_OUTPUT_PATHS_AND_A_PER_RUN_cwd_so_stdout_can_be_compared_byte_for_byte_scripts_resolve_their_own_defaults_from_the_repo_root"
+  - "LINUX_WAS_NOT_RUN_LOCALLY_the_recording_test_starts_recording_after_the_imports_because_an_import_time_open_would_be_given_descriptor_2_before_main_starts"
+followups: []
+---
