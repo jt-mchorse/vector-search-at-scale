@@ -27,7 +27,7 @@ from typing import Any
 
 from vector_bench.comparison import render_comparison, render_exact
 from vector_bench.harness import Workload
-from vector_bench.io_utils import loads_json
+from vector_bench.io_utils import loads_json, standing_in_for_a_missing_stderr
 from vector_bench.types import is_valid_number
 
 # The writer's own per-backend HNSW bounds (#266) and corpus floors (#271),
@@ -377,6 +377,7 @@ def _print_table(cells: list[dict], top_k: int, label: str) -> None:
         )
 
 
+@standing_in_for_a_missing_stderr()
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("grid_json", type=Path, help="Path to grid.json from hnsw_grid.py")
