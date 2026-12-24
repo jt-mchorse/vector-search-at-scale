@@ -40,6 +40,12 @@ import numpy as np
 from vector_bench.io_utils import atomic_write_text, check_writable
 from vector_bench.types import Backend, is_valid_number
 
+#: How to get past an overwrite refusal, for both readers of it (#328). The
+#: `FileExistsError` reaches a library caller as an exception and a
+#: `vector-bench run` / `vector-bench load` user as the `error:` line on
+#: stderr, and the second cannot type the keyword argument.
+_OVERWRITE_HINT = "pass force=True (--force on the command line) to overwrite"
+
 
 @dataclass(frozen=True)
 class Workload:
@@ -431,9 +437,7 @@ def dump_benchmark_json(
     """
     out_path = Path(path)
     if not force and out_path.exists():
-        raise FileExistsError(
-            f"results file already exists at {out_path}; pass force=True to overwrite"
-        )
+        raise FileExistsError(f"results file already exists at {out_path}; {_OVERWRITE_HINT}")
     atomic_write_text(out_path, json.dumps(result.to_dict(), indent=2, sort_keys=True))
     return out_path
 
@@ -521,9 +525,7 @@ def run_benchmark(
         # misconfigured `run_id` collision fails fast (otherwise the
         # operator would pay the wall-clock of the workload only to
         # discover the destination is locked).
-        raise FileExistsError(
-            f"results file already exists at {out_path}; pass force=True to overwrite"
-        )
+        raise FileExistsError(f"results file already exists at {out_path}; {_OVERWRITE_HINT}")
     if write_json:
         # And that the write can happen at all (#207), for the same reason.
         check_writable(out_path)

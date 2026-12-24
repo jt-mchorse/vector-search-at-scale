@@ -2969,3 +2969,45 @@ are controls. With only the Makefile put back, 10 fail. Without `make` on
 `PATH`, 9 pass and 12 skip. The suite is 2024 passed with 3 skipped with
 `.[dev,plot,qdrant]` on both interpreters. GNU make 4 and Linux were not run
 locally, and a `.[dev]`-only install was not run. PR #326.
+
+## 2026-12-24 — Issue #328: the overwrite refusal names the flag a command-line user can type
+
+`vector-bench run` and `vector-bench load` refuse to replace an existing
+result, and the refusal said "pass force=True to overwrite". That is the
+Python keyword argument. On the command line the option is `--force`, so the
+message named something the person reading it could not type. The text is
+the `FileExistsError` raised in `harness.py` and `load.py`; `cli.py` prints
+it unchanged after `error:` and exits 2.
+
+On `origin/main` at d0c6270, with the stub backend and a temporary results
+directory, the second `run` with the same `--run-id` exited 2 with `error:
+results file already exists at D/run/r1.json; pass force=True to overwrite`,
+and the second `load --concurrency 1,2` exited 2 with the same ending after
+`matrix already exists at D/load/r1/matrix.json`.
+
+The refusal now ends `pass force=True (--force on the command line) to
+overwrite`. One message serves both readers: a library caller still sees the
+keyword argument, and a command-line user sees the flag. The wording lives
+in one constant in `harness.py`, which `load.py` imports, and all four raise
+sites use it: the two pre-flight checks the CLI reaches, and the checks in
+`dump_benchmark_json` and `dump_load_matrix_json` that only library callers
+reach. The exit code, the exception type and the `already exists at <path>`
+part are unchanged, and `cli.py` was not touched. After the change both
+second runs end with the new wording and a third run with `--force` exits 0.
+
+I also ran both subcommands with each kind of bad input and read the stderr
+line. No other message names a keyword argument where a flag exists. Three
+messages name a dataclass field whose flag is spelled differently
+(`n_vectors` for `--n`, `n_queries` for `--queries`, `top_k` for `--top-k`).
+They come from `Workload` validation, which library callers also read, and
+were left alone and reported.
+
+Fourteen new tests in `tests/test_overwrite_refusal_names_the_flag.py`. The
+command-line ones run each subcommand twice in a child process, then add
+every `--option` the refusal names to the same command and require exit 0.
+With `harness.py` and `load.py` put back to `origin/main`, 8 fail and 6
+pass; the six are controls (the refusal itself is unchanged, and a library
+caller is still told `force=True`). No existing test quoted the old wording,
+so none was edited. The suite is 2065 passed with 3 skipped with
+`.[dev,plot,qdrant]` on Python 3.11 and 3.12. Linux and Python 3.14 were not
+run locally. PR #329.
