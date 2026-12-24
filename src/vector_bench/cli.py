@@ -24,7 +24,7 @@ from typing import Any
 from vector_bench.backends import make_backend
 from vector_bench.harness import Workload, _check_run_id, run_benchmark
 from vector_bench.io_utils import standing_in_for_a_missing_stderr
-from vector_bench.load import render_table, run_under_load
+from vector_bench.load import WorkerStartError, render_table, run_under_load
 from vector_bench.types import BackendError
 
 
@@ -221,6 +221,11 @@ def _do_load(args: argparse.Namespace) -> int:
         return 2
     except BackendError as e:
         # A backend failing mid-run (#209), as in `_do_run`.
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    except WorkerStartError as e:
+        # A level needing more threads than the OS will start (#322). It is
+        # found when the level starts, so after the ingest and lower levels.
         print(f"error: {e}", file=sys.stderr)
         return 2
     except OSError as e:
