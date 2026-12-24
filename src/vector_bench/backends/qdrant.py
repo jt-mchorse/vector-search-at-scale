@@ -1,7 +1,7 @@
 """Qdrant adapter.
 
 Uses `qdrant-client` against a self-hosted Qdrant instance (see
-`terraform/modules/qdrant/user_data.sh`). The adapter creates the
+`terraform/modules/qdrant/user_data.sh.tftpl`). The adapter creates the
 collection on first ingest if it doesn't exist, and recreates it on
 each fresh run for a clean baseline.
 """

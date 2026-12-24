@@ -2,7 +2,7 @@
 
 Uses `psycopg` (binary) to talk to a `pgvector`-equipped Postgres. The
 adapter assumes the table layout that the matching terraform module
-boots — see `terraform/modules/pgvector/user_data.sh` for the schema. If
+boots — see `terraform/modules/pgvector/user_data.sh.tftpl` for the schema. If
 the table is missing, the adapter creates it on first ingest.
 """
 

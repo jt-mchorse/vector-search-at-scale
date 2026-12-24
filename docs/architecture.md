@@ -53,7 +53,7 @@ operator-supplied (per-tier hourly cost in [`docs/infra.md`](./infra.md)).
 - Three backend modules under `terraform/modules/`: pgvector, qdrant, and
   weaviate (D-003 — Weaviate self-hosted, not cloud, for parity with
   the other two single-node setups). Each module is *self-contained*:
-  EC2 + EBS data volume + service-specific security group + `user_data.sh`
+  EC2 + EBS data volume + service-specific security group + `user_data.sh.tftpl`
   that brings the service up via Docker on first boot with pinned image
   tags (D-004 — single-node per backend, no replication, pinned tags so
   the benchmark numbers map to a known engine version).
@@ -117,10 +117,11 @@ embeds the same numbers and is locked to the scripts by
   defaults row in the README is snapshot-tested against the live
   grid + knee logic (#14).
 - **Latency under load (#4).** `scripts/plot_latency.py` consumes
-  `results/load/<run_id>/c<NNN>.json` (the `vector-bench load`
-  output) and writes the latency curves the README's "Latency under
-  load" section quotes. Until real-backend runs exist, the stub-mode
-  curves drive the in-CI snapshot.
+  `results/load/<run_id>/matrix.json` (the summary `vector-bench load`
+  writes beside its per-level `c<NNN>.json` cells) and writes the
+  latency curves the README's "Latency under load" section quotes.
+  Until real-backend runs exist, the stub-mode curves drive the in-CI
+  snapshot.
 - **Cost per query (#5).** `scripts/cost_table.py` joins
   `src/vector_bench/prices.py` with the load harness's throughput
   numbers and emits [`docs/cost_per_query.md`](./cost_per_query.md).

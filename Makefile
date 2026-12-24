@@ -26,6 +26,7 @@ help:
 	@echo "  make plan SCALE=1m    terraform plan for the given tier (1m | 10m | 100m)"
 	@echo "  make up SCALE=1m      apply the plan"
 	@echo "  make down SCALE=1m    destroy everything in the env's state"
+	@echo "  make destroy          the same as make down"
 	@echo ""
 	@echo "  Tier for plan/up/down: SCALE=<tier> wins for that command; without SCALE,"
 	@echo "  scale_tier from $(ENV)/terraform.tfvars is used."
@@ -60,6 +61,11 @@ output:
 
 down:
 	$(TF) destroy -auto-approve $(TIER_VAR)
+
+# Terraform's own word for `down`. `destroy` sat in .PHONY with no rule, and
+# make treats a phony target without one as having nothing to do: `make destroy`
+# printed "Nothing to be done" and exited 0 with the instances still running (#324).
+destroy: down
 
 # Doesn't touch AWS — only useful after a successful `make down`.
 clean:

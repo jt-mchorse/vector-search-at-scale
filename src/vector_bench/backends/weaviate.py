@@ -1,7 +1,7 @@
 """Weaviate adapter.
 
 Uses `weaviate-client` v4 against a self-hosted Weaviate instance (see
-`terraform/modules/weaviate/user_data.sh`). The adapter recreates the
+`terraform/modules/weaviate/user_data.sh.tftpl`). The adapter recreates the
 target collection on each fresh run for a clean baseline.
 """
 
