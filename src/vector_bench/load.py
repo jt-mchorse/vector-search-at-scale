@@ -36,6 +36,7 @@ from typing import Any
 import numpy as np
 
 from vector_bench.harness import (
+    _OVERWRITE_HINT,
     LatencyStats,
     Workload,
     _check_run_id,
@@ -369,9 +370,7 @@ def run_under_load(
         # Pre-flight the force-check before paying ingest + sweep cost
         # (same pattern as `run_benchmark`); the dump wrapper re-runs
         # the check at write time but `force=True` from us skips it.
-        raise FileExistsError(
-            f"matrix already exists at {matrix_path}; pass force=True to overwrite"
-        )
+        raise FileExistsError(f"matrix already exists at {matrix_path}; {_OVERWRITE_HINT}")
     if write_json:
         # And that the write can happen at all (#207). The cell files share
         # `matrix.json`'s directory, but not its mode: a read-only existing
@@ -496,9 +495,7 @@ def dump_load_matrix_json(
     out_dir_path = Path(out_dir)
     matrix_path = out_dir_path / "matrix.json"
     if not force and matrix_path.exists():
-        raise FileExistsError(
-            f"matrix already exists at {matrix_path}; pass force=True to overwrite"
-        )
+        raise FileExistsError(f"matrix already exists at {matrix_path}; {_OVERWRITE_HINT}")
     written = set()
     for cell in matrix.cells:
         name = f"c{cell.concurrency:03d}.json"
