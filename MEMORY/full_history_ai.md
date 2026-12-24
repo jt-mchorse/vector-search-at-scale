@@ -3300,3 +3300,23 @@ context_for_next_session:
   - "LINUX_WAS_NOT_RUN_LOCALLY_the_recording_test_starts_recording_after_the_imports_because_an_import_time_open_would_be_given_descriptor_2_before_main_starts"
 followups: []
 ---
+
+---
+session: 2026-12-24T08:21Z
+issue: 323
+branch: session/2026-12-23-0905-issue-323
+focus: plot_hnsw_frontier_render_CALLED_savefig_WITH_NO_format_SO_THE_PATH_SUFFIX_NOT_out_png_out_svg_CHOSE_THE_FORMAT_AND_A_SUFFIXLESS_PATH_GOT_png_APPENDED_NOW_EACH_FLAG_PASSES_ITS_OWN_format_AND_THE_FILE_IS_AT_THE_PATH_GIVEN
+phase: shipped
+delta:
+  files_changed: 2
+  tests_added: 11
+  suite: "3.11 and 3.12 [dev,plot,qdrant] 2014 passed / 3 skipped; 3.11 [dev] 1954 passed / 63 skipped; ruff check + format clean"
+decisions_made: []
+measured: "origin/main dc20d8b (macOS, 3.11.14, matplotlib 3.11.2), two-cell grid: --out-png X/frontier --out-svg X/vector -> rc 0, 'wrote X/frontier' and 'wrote X/vector', directory holds frontier.png and vector.png, both PNG; --out-png X/a.svg --out-svg X/b.png -> a.svg is SVG, b.png is PNG; --out-png X/chart.dat and --out-svg X/chart.dat -> rc 1, ValueError Format 'dat' is not supported, empty stdout. After: frontier is PNG and vector is SVG at the names given, a.svg is PNG and b.png is SVG, both chart.dat runs rc 0 with the table on stdout, the README's names give the same 54447-byte PNG and 38096-byte SVG as before. Revert of scripts/plot_hnsw_frontier.py: 9 of 11 new tests red, 2 controls green. Without matplotlib all 11 skip. Linux, 3.14 and matplotlib 3.8 (the declared floor) not run. The worktree was created on 2026-12-23 by a run that changed nothing. PR #325."
+context_for_next_session:
+  - "render_LOOPS_OVER_PAIRS_png_path_png_AND_svg_path_svg_AND_PASSES_format_TO_savefig_a_third_output_flag_needs_its_own_pair_not_a_suffix"
+  - "THE_SAME_PATH_GIVEN_TO_out_png_AND_out_svg_IS_WRITTEN_TWICE_AND_THE_SVG_IS_WHAT_REMAINS_before_this_change_the_PNG_remained_both_wrote_lines_print_not_changed_here"
+  - "plot_latency_IS_NOT_AFFECTED_chart_name_always_ends_in_png_and_the_operator_supplies_only_out_dir"
+  - "THE_NEW_TESTS_READ_THE_FILES_LEADING_BYTES_PNG_SIGNATURE_OR_xml_DECLARATION_PLUS_svg_TAG_and_each_calls_importorskip_matplotlib_first_because_the_315_lock_only_sees_import_statements"
+followups: []
+---
