@@ -28,7 +28,7 @@ import re
 import threading
 import time
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -163,6 +163,15 @@ class LoadMatrix:
         return self.to_dict()
 
 
+class WorkerStartError(RuntimeError):
+    """A level's worker threads could not all be started (#322).
+
+    A `RuntimeError` because that is what the interpreter raises when the
+    operating system refuses a thread, so a caller already catching that
+    still does.
+    """
+
+
 def _no_thread_setup() -> None:
     """The warm-up hook for a backend that defines no `prepare_thread` (#254)."""
 
@@ -240,7 +249,31 @@ def _execute_at_concurrency(
         barrier.wait()
 
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
-        warm = [pool.submit(_warm) for _ in range(concurrency)]
+        warm: list[Future[None]] = []
+        try:
+            for _ in range(concurrency):
+                warm.append(pool.submit(_warm))
+        except BaseException as exc:
+            # A submit that raises leaves the workers already started parked at
+            # the barrier, waiting for parties that will never be started, and
+            # the `with` exit joins them: the level never returned (#322). The
+            # usual cause is the OS refusing a thread ("can't start new
+            # thread"), reached on macOS at a level above about 4096.
+            #
+            # Drop the queue first. The executor queues a task before it tries
+            # to start the thread for it, so the task whose thread was refused
+            # is in there, and a worker released by the abort would otherwise
+            # run `prepare` on it. Then release the workers; the `with` exit
+            # joins them.
+            pool.shutdown(wait=False, cancel_futures=True)
+            barrier.abort()
+            if isinstance(exc, RuntimeError):
+                raise WorkerStartError(
+                    f"concurrency level {concurrency} needs {concurrency} worker threads "
+                    f"and only {len(warm)} could be started ({exc}); use a lower level "
+                    "or raise the thread limit for this process"
+                ) from exc
+            raise
         # The failing worker's own error, not the `BrokenBarrierError` the
         # aborted barrier hands every other one.
         errors = [f.exception() for f in warm]
