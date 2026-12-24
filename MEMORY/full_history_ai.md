@@ -3361,3 +3361,24 @@ context_for_next_session:
   - "GNU_MAKE_4_AND_LINUX_WERE_NOT_RUN_LOCALLY"
 followups: []
 ---
+
+---
+session: 2026-12-24T08:37Z
+issue: 328
+branch: session/2026-12-24-0830-issue-328
+focus: THE_OVERWRITE_REFUSAL_PRINTED_BY_vector_bench_run_AND_load_SAID_pass_force_True_WHICH_A_COMMAND_LINE_USER_CANNOT_TYPE_NOW_IT_SAYS_pass_force_True_OPEN_PAREN_force_FLAG_on_the_command_line_CLOSE_PAREN_FROM_ONE_CONSTANT_AT_ALL_FOUR_RAISE_SITES
+phase: shipped
+delta:
+  files_changed: 3
+  tests_added: 14
+  suite: "3.11 and 3.12 [dev,plot,qdrant] 2065 passed / 3 skipped (14 new); ruff check + format clean; [dev]-only install not measured"
+decisions_made: []
+measured: "origin/main d0c6270 (macOS, 3.11.14, stub backend, temp results dir): vector-bench run twice with the same --run-id -> second run exit 2, stderr 'error: results file already exists at D/run/r1.json; pass force=True to overwrite'; vector-bench load --concurrency 1,2 twice -> exit 2, 'error: matrix already exists at D/load/r1/matrix.json; pass force=True to overwrite'. After: both exit 2 and end 'pass force=True (--force on the command line) to overwrite', and a third run with --force exits 0. Revert of harness.py and load.py: 8 of 14 new tests red, 6 controls green. Linux and 3.14 not run. PR #329."
+context_for_next_session:
+  - "THE_HINT_IS_harness__OVERWRITE_HINT_IMPORTED_BY_load_py_the_four_sites_are_run_benchmark_dump_benchmark_json_run_under_load_dump_load_matrix_json_and_only_the_two_run_pre_flights_are_reachable_from_the_CLI"
+  - "cli_py_WAS_NOT_CHANGED_it_prints_the_FileExistsError_text_after_error_colon_at_exit_2_through_the_OSError_clause_in_both_subcommands"
+  - "NO_EXISTING_TEST_PINNED_THE_OLD_WORDING_test_harness_test_load_and_test_cli_match_only_already_exists"
+  - "NOT_CHANGED_AND_REPORTED_Workload_validation_names_dataclass_fields_n_vectors_n_queries_top_k_WHERE_THE_FLAGS_ARE_--n_--queries_--top-k"
+  - "THE_NEW_CLI_TESTS_FOLLOW_THE_HINT_every_--option_named_after_the_last_semicolon_is_added_to_the_same_command_which_must_exit_0"
+followups: []
+---
