@@ -357,11 +357,18 @@ def render(
 
     png_path = Path(out_png) if out_png else None
     svg_path = Path(out_svg) if out_svg else None
-    for p in (png_path, svg_path):
+    # The flag names the format, so it is passed to `savefig` and not left to the
+    # path's suffix. With no `format=`, matplotlib reads the suffix: a suffix-less
+    # `--out-png X/frontier` was written to `X/frontier.png` while `main` printed
+    # `wrote X/frontier`, `--out-svg X/vector` produced a PNG, `--out-png a.svg`
+    # produced an SVG, and a suffix matplotlib does not know raised a ValueError
+    # past `main`'s OSError arm at exit 1 with nothing on stdout (#323). With
+    # `format=` the file is written at exactly the path given.
+    for p, fmt in ((png_path, "png"), (svg_path, "svg")):
         if p is None:
             continue
         p.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(p, dpi=150)
+        fig.savefig(p, format=fmt, dpi=150)
     plt.close(fig)
     return frontier, png_path, svg_path
 
