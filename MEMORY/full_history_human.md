@@ -2841,3 +2841,39 @@ from 1938 to 2003 passing with `.[dev,plot,qdrant]`, and is 1954 passed with
 were not run with descriptor 2 closed. A traceback from an uncaught exception
 is printed after `main` has returned, so it is still dropped, at exit 1 as
 before. PR #321.
+
+## 2026-12-24 — Issue #323: `--out-png` and `--out-svg` now decide the format
+
+`scripts/plot_hnsw_frontier.py` saved its chart with `savefig(path)` and no
+format, so matplotlib read the format from the path's suffix and added `.png`
+when the path had none. Measured on `origin/main` dc20d8b with Python 3.11.14
+and matplotlib 3.11.2 on macOS: `--out-png X/frontier --out-svg X/vector`
+exited 0 and printed `wrote X/frontier` and `wrote X/vector`, while the
+directory held `frontier.png` and `vector.png`, both PNG, so no SVG was made
+and neither reported path existed. `--out-png X/a.svg --out-svg X/b.png` wrote
+an SVG and a PNG, the reverse of the flags. `--out-png X/chart.dat` was a
+`ValueError` traceback at exit 1 with nothing on stdout, because `main` only
+catches `OSError` around the render.
+
+`render` now passes `format="png"` for `--out-png` and `format="svg"` for
+`--out-svg`. With the format given, matplotlib writes at exactly the path it
+is handed. After the change the same three commands exit 0, print the
+frontier table, and leave a PNG and an SVG under the names given. The README's
+own names, `frontier.png` and `frontier.svg`, produce files of the same size
+as before.
+
+Eleven new tests in `tests/test_plot_hnsw_frontier_output_format.py`. Nine run
+`main` over a table of names (no suffix, swapped suffixes, an unknown suffix,
+a dotted name, each flag alone, and the conventional names) and check the
+exit code, the table on stdout, that the directory holds exactly the named
+files, that each file's leading bytes match its flag, and that every `wrote`
+line names a file that exists. With the script put back to `origin/main`,
+9 fail and 2 pass; the two that pass are controls (the conventional names,
+and an unwritable path still exiting 2). All 11 skip without matplotlib. The
+suite is 2014 passed with 3 skipped with `.[dev,plot,qdrant]` on Python 3.11
+and 3.12, and 1954 passed with 63 skipped with `.[dev]`.
+
+`scripts/plot_latency.py` was checked and left alone: it builds its own
+`.png` names under `--out-dir`. Giving both flags the same path still lets
+the second write replace the first, and that was not changed. Linux, Python
+3.14 and matplotlib 3.8, the declared floor, were not run. PR #325.
