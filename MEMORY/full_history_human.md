@@ -2923,3 +2923,49 @@ to 2019 passing with `.[dev,plot,qdrant]` on Python 3.11 and 3.12. The real
 operating-system limit, Linux and the real backends were not run. The failure
 is still found when the level starts, so after the ingest and any lower
 levels. PR #327.
+
+## 2026-12-24 — Issue #324: `make destroy` now destroys, instead of exiting 0 having done nothing
+
+`destroy` was listed on the Makefile's `.PHONY` line but had no rule. GNU make
+treats a phony target with no rule as having nothing to do, so `make destroy`
+printed "Nothing to be done" and exited 0 without calling Terraform, while
+any other mistyped target (`make teardown`) failed with exit 2. `destroy` is
+Terraform's own word for a teardown, and the README tells the operator to
+always tear down because of the hourly cost, so `make destroy && ...` in a
+script was the one spelling that carried on with the instances still running.
+
+This session resumed a run that was cut off on 2026-12-23 after it had posted
+its plan and drafted the Makefile and documentation edits, with no tests. The
+draft was kept after review, and the tests, measurements and gates were done
+again from the start.
+
+`destroy` now has `down` as its prerequisite and no recipe of its own, so it
+runs the same `terraform destroy -auto-approve` with the same `SCALE`
+handling as `down`, and `make help` lists it. The name had been on `.PHONY`
+since the first commit, which is why it was made to work instead of being
+removed; removing it would also have met the issue, and the pull request says
+so. Two documentation drifts named in the issue were corrected in the same
+change: `docs/architecture.md` said `scripts/plot_latency.py` consumes the
+per-level `c<NNN>.json` cells when it reads `matrix.json`, and the
+architecture document and the three backend adapter docstrings named
+`user_data.sh` when the file in each module is `user_data.sh.tftpl`. A third,
+the "pass force=True to overwrite" wording where the command-line flag is
+`--force`, was left alone because it is raised in files the fix for #322 was
+editing at the same time.
+
+Measured on macOS with GNU Make 3.81 and a stand-in `terraform` on `PATH`
+that only records its arguments: before, `make destroy` and
+`make destroy SCALE=10m` exited 0 and called Terraform zero times; after,
+each calls it once, with the same arguments `make down` passes. No real
+Terraform plan, apply or destroy was run.
+
+Twenty-one new tests in `tests/test_makefile_destroy_alias.py`. They read
+what `make -n` prints, require a rule for every name on `.PHONY` (both by
+reading the file and by asking make), run `plot_latency.py` on the path the
+architecture document names, and check that the Terraform paths named in the
+document and the backend docstrings exist. With the five changed files put
+back to `origin/main`, 15 fail and 6 pass on Python 3.11 and 3.12; the six
+are controls. With only the Makefile put back, 10 fail. Without `make` on
+`PATH`, 9 pass and 12 skip. The suite is 2024 passed with 3 skipped with
+`.[dev,plot,qdrant]` on both interpreters. GNU make 4 and Linux were not run
+locally, and a `.[dev]`-only install was not run. PR #326.

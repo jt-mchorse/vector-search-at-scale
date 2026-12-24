@@ -3340,3 +3340,24 @@ context_for_next_session:
   - "THE_FAILURE_IS_FOUND_WHEN_THE_LEVEL_STARTS_after_the_ingest_and_lower_levels_whose_cells_are_discarded_the_pre_flight_leaves_an_empty_run_directory_as_for_any_later_failure"
 followups: []
 ---
+
+---
+session: 2026-12-24T08:23Z
+issue: 324
+branch: session/2026-12-23-0905-issue-324
+focus: make_destroy_WAS_ON_PHONY_WITH_NO_RULE_SO_IT_EXITED_0_AND_RAN_NOTHING_NOW_destroy_HAS_down_AS_ITS_PREREQUISITE_AND_A_TEST_REQUIRES_A_RULE_FOR_EVERY_PHONY_NAME_PLUS_TWO_DOC_DRIFTS_matrix_json_AND_user_data_sh_tftpl
+phase: shipped
+delta:
+  files_changed: 6
+  tests_added: 21
+  suite: "3.11 and 3.12 [dev,plot,qdrant] 2024 passed / 3 skipped (21 new); ruff check + format clean; terraform fmt -check clean; [dev]-only install not measured"
+decisions_made: []
+measured: "origin/main dc20d8b (macOS, GNU Make 3.81) with a fake terraform on PATH that logs its arguments: make destroy and make destroy SCALE=10m exit 0, print Nothing to be done, and call terraform 0 times; make teardown exits 2. After: make destroy calls terraform once with destroy -auto-approve, and with SCALE=10m adds -var scale_tier=10m, the same call make down SCALE=10m makes. plot_latency.py on results/load/stub-10k/c001.json exits 2, on matrix.json exits 0. Revert of the five changed files: 15 of 21 new tests red and 6 controls green on 3.11 and 3.12; Makefile alone reverted: 10 red. With make off PATH: 9 passed, 12 skipped. No real terraform plan, apply or destroy was run. PR #326."
+context_for_next_session:
+  - "destroy_IS_AN_ALIAS_BY_PREREQUISITE_destroy_colon_down_WITH_NO_RECIPE_OF_ITS_OWN_so_SCALE_handling_is_whatever_down_does"
+  - "THE_PHONY_CHECK_RUNS_TWICE_once_by_reading_the_Makefile_and_once_by_make_n_on_every_phony_name_which_refuses_the_text_Nothing_to_be_done_with_LC_ALL_C_set"
+  - "make_n_down_destroy_PRINTS_ONE_DESTROY_THEN_A_Nothing_to_be_done_for_destroy_NOTE_on_GNU_Make_3_81_that_note_is_harmless_and_the_test_for_it_reads_stdout_directly"
+  - "THE_THIRD_DOC_DRIFT_IN_#324_pass_force=True_to_overwrite_WHERE_THE_CLI_FLAG_IS_--force_WAS_NOT_FIXED_it_is_raised_in_load_py_and_harness_py_which_the_fix_for_#322_was_editing"
+  - "GNU_MAKE_4_AND_LINUX_WERE_NOT_RUN_LOCALLY"
+followups: []
+---
