@@ -3300,3 +3300,23 @@ context_for_next_session:
   - "LINUX_WAS_NOT_RUN_LOCALLY_the_recording_test_starts_recording_after_the_imports_because_an_import_time_open_would_be_given_descriptor_2_before_main_starts"
 followups: []
 ---
+
+---
+session: 2026-12-24T08:23Z
+issue: 322
+branch: session/2026-12-23-0905-issue-322
+focus: A_LOAD_LEVEL_ABOVE_THE_THREAD_LIMIT_HUNG_BECAUSE_THE_SUBMIT_RAISED_OUT_OF_THE_EXECUTOR_BLOCK_WHOSE_EXIT_JOINED_WORKERS_PARKED_AT_THE_WARM_UP_BARRIER_NOW_THE_QUEUE_IS_DROPPED_THE_BARRIER_ABORTED_AND_THE_CLI_PRINTS_ONE_error_LINE_AT_EXIT_2
+phase: shipped
+delta:
+  files_changed: 3
+  tests_added: 16
+  suite: "3.11 and 3.12 [dev,plot,qdrant] 2003 -> 2019 passed / 3 skipped; ruff check + format clean"
+decisions_made: []
+measured: "origin/main dc20d8b (macOS, 3.11.14), in a child process with threading.Thread.start replaced by one that raises RuntimeError can't start new thread after N starts, under a 20 s kill timeout, vector-bench load --backend stub --n 100 --queries 64 --concurrency 16: N=8 still running at 20 s and killed with nothing on stdout or stderr, N=1000 exit 0. After: N=8 exit 2 in 0.12 s with one error: line and empty stdout, N=1000 exit 0. Revert of load.py and cli.py: 11 of 16 new tests red, 5 controls green; cli.py alone reverted: 3 red; queue drop removed with the abort kept: 1 red (prepare_thread ran 9 times for 8 started workers). The real OS thread limit, Linux and the real backends were not run. PR #327."
+context_for_next_session:
+  - "THE_EXECUTOR_QUEUES_A_TASK_BEFORE_IT_TRIES_TO_START_THE_THREAD_FOR_IT_so_the_refused_task_is_in_the_queue_and_the_handler_calls_shutdown_wait_False_cancel_futures_True_BEFORE_barrier_abort"
+  - "WorkerStartError_IS_A_RuntimeError_SUBCLASS_IN_load_py_only_a_RuntimeError_from_submit_is_translated_MemoryError_and_KeyboardInterrupt_propagate_unchanged_after_the_same_clean_up"
+  - "THE_TEST_FAKE_REFUSES_ONLY_THREADS_NAMED_ThreadPoolExecutor_AND_COUNTS_LIVE_ONES_each_call_runs_on_a_watchdog_thread_that_aborts_the_recorded_barrier_and_fails_after_10_s_so_a_regression_costs_about_100_s_not_a_hung_suite"
+  - "THE_FAILURE_IS_FOUND_WHEN_THE_LEVEL_STARTS_after_the_ingest_and_lower_levels_whose_cells_are_discarded_the_pre_flight_leaves_an_empty_run_directory_as_for_any_later_failure"
+followups: []
+---

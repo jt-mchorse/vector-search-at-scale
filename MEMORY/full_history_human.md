@@ -2841,3 +2841,49 @@ from 1938 to 2003 passing with `.[dev,plot,qdrant]`, and is 1954 passed with
 were not run with descriptor 2 closed. A traceback from an uncaught exception
 is printed after `main` has returned, so it is still dropped, at exit 1 as
 before. PR #321.
+
+## 2026-12-24 — Issue #322: a load level above the thread limit now ends with an error
+
+`vector-bench load` never returned when a concurrency level asked for more
+threads than the operating system would start. Each level holds its workers
+at a `threading.Barrier(concurrency)` and submits one warm-up task per
+worker. When a submit raised part-way ("can't start new thread"), the
+exception left the `with ThreadPoolExecutor` block, and that block's exit
+joined workers still waiting at the barrier for workers that were never
+started. Nothing aborted the barrier on that path.
+
+The real limit was not exhausted to reproduce this, because it is shared with
+everything else running on the machine. Instead `threading.Thread.start` was
+replaced, in a child process under a 20 second kill timeout, by one that
+raises the same `RuntimeError` after a set number of starts. On `origin/main`
+dc20d8b with Python 3.11.14 on macOS, `vector-bench load --backend stub --n
+100 --queries 64 --concurrency 16` with eight starts allowed was still
+running at 20 seconds and was killed with nothing on stdout or stderr. With
+1000 starts allowed it exited 0.
+
+The warm-up submit loop in `_execute_at_concurrency` now handles a submit
+that raises. It drops the executor's queue, aborts the barrier so the workers
+already started leave, and lets the pool join them. The queue is dropped
+first because the executor queues a task before it tries to start a thread
+for it, so the task whose thread was refused is in the queue, and a worker
+released by the abort would otherwise run `prepare_thread` for it. A refused
+thread start is raised as `WorkerStartError`, a `RuntimeError` subclass that
+names the level and how many workers were started, and `vector-bench load`
+prints it as one `error:` line at exit 2. Any other exception from the submit
+propagates unchanged after the same clean-up. After the fix the command above
+exits 2 in 0.12 seconds with an empty stdout, and the 1000-start run still
+exits 0.
+
+Sixteen new tests in `tests/test_load_thread_start_refused.py` use the same
+faked refusal, limited to executor worker threads. Every call runs on a
+watchdog thread; if it is still running after 10 seconds the test aborts the
+barrier itself and fails, so a regression fails the suite rather than hanging
+it. With `load.py` and `cli.py` put back to `origin/main`, 11 fail and 5 pass;
+the 5 are controls (levels within the limit, the CLI within the limit, and a
+real stub level with no fake). With only `cli.py` put back, the 3 CLI tests
+fail. With the queue drop removed and the abort kept, 1 fails:
+`prepare_thread` ran 9 times for 8 started workers. The suite went from 2003
+to 2019 passing with `.[dev,plot,qdrant]` on Python 3.11 and 3.12. The real
+operating-system limit, Linux and the real backends were not run. The failure
+is still found when the level starts, so after the ingest and any lower
+levels. PR #327.
